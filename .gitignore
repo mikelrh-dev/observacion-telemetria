@@ -7,6 +7,8 @@
 /brief/apuntesProfesora.txt
 /contrato/Modelo_contrato_equipo.docx
 /docs/memoria/plantilla/Plantilla_ETHAZI.dotx
+# Entregables que se suben por Moodle, no al repo
+/docs/entregas/
 
 # Datos temporales de trabajo (carpeta y todo su contenido)
 /datosTemporales/

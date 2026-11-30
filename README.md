@@ -1,4 +1,4 @@
-# Reto 2 — Observación de telemetría (BDA 26-27)
+# Observación de telemetría
 
 Equipo de 4 personas: una fuente por integrante. Responsable de JSONL: [pendiente de nombre].
 
@@ -36,7 +36,7 @@ cada fuente, que son la fuente de verdad.
 
 ```mermaid
 erDiagram
-    accTitle: Modelo entidad-relación de telemetría BDA
+    accTitle: Modelo entidad-relación de telemetría
     accDescr: Siete entidades de las cuatro fuentes verificadas y sus relaciones de uno a cero o muchos; los nombres de campo del dibujo original se mapean a los campos reales en la tabla siguiente.
 
     EDIFICIOS ||--o{ DISPOSITIVOS : "contiene"
@@ -123,14 +123,14 @@ Mapeo de cada campo del diagrama al campo real verificado en su fuente:
 | INCIDENCIAS | `fecha_hora` | `fecha` (JSONL, TIMESTAMP) |
 | INCIDENCIAS | `tipo_incidencia` | `tipo` (JSONL, STRING) |
 | INCIDENCIAS | `gravedad` | `gravedad` (JSONL, STRING) |
-| TELEMETRIA | `id_evento` | sin confirmar: el brief no especifica ID de evento |
-| TELEMETRIA | `id_dispositivo` | `id_dispositivo` (Kafka, según brief) |
-| TELEMETRIA | `metrica` | `métrica` (Kafka, según brief) |
-| TELEMETRIA | `valor` | `valor` (Kafka, según brief) |
-| TELEMETRIA | `unidad` | `unidad` (Kafka, según brief) |
-| TELEMETRIA | `fecha_hora` | `fecha` (Kafka, según brief) |
+| TELEMETRIA | `id_evento` | sin confirmar: la especificación no define ID de evento |
+| TELEMETRIA | `id_dispositivo` | `id_dispositivo` (Kafka, según especificación) |
+| TELEMETRIA | `metrica` | `métrica` (Kafka, según especificación) |
+| TELEMETRIA | `valor` | `valor` (Kafka, según especificación) |
+| TELEMETRIA | `unidad` | `unidad` (Kafka, según especificación) |
+| TELEMETRIA | `fecha_hora` | `fecha` (Kafka, según especificación) |
 
-> **Nota:** `TELEMETRIA` refleja el esquema del brief (`id_dispositivo`, `métrica`, `valor`,
+> **Nota:** `TELEMETRIA` refleja el esquema previsto (`id_dispositivo`, `métrica`, `valor`,
 > `unidad`, `fecha`), pendiente de confirmar contra un evento real; sus nombres exactos,
 > incluido `id_evento`, no están verificados. Según el dibujo original,
 > `MEDICIONES_HISTORICAS` y `TELEMETRIA` tienen los mismos seis campos y tipos: su unificación
@@ -151,4 +151,4 @@ con 9 hitos (7 fases) y sus fechas. Airflow pendiente. GitHub con incidencias el
 ## Pendiente
 
 API REST del puerto 3000, permisos HDFS de escritura, leer un evento real de Kafka
-y obtener el usuario de GitHub del profesor para darle acceso al Project.
+y conceder acceso al Project a la cuenta de GitHub autorizada.
