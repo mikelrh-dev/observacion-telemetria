@@ -4,7 +4,8 @@
 # Contenido actual que se excluye por ahora (rutas explícitas)
 /ANALISIS_FUENTES.md
 /data/samples/api_rest_muestra.txt
-/brief/apuntesProfesora.txt
+# Material del reto: conservarlo solo en local, fuera del repositorio
+/brief/
 /contrato/Modelo_contrato_equipo.docx
 /docs/memoria/plantilla/Plantilla_ETHAZI.dotx
 # Entregables que se suben por Moodle, no al repo
@@ -27,3 +28,23 @@
 /data/bronze/**/*.json
 /data/silver/**/*.csv
 /data/gold/**/*.csv
+
+# Estado local de herramientas y configuración personal
+/.atl/
+/.codegraph/
+/.freebuff/
+**/.obsidian/
+
+# Credenciales locales: nunca versionar
+/credencial.txt
+
+# Archivo local de elementos apartados; no forma parte del repo
+/archive/
+
+# Cachés y artefactos comunes de Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
