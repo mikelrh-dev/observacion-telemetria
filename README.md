@@ -28,6 +28,29 @@ los originales permanecen en HDFS sin modificar.
   El lake auténtico está en HDFS: /ethazi/bronze, /ethazi/silver, /ethazi/gold.
 - docs/ = memoria acumulativa, arquitectura y evidencias de cada hito.
 
+### Crear la estructura del proyecto en HDFS
+
+El script `scripts/crear_estructura_hdfs.py` crea las carpetas del proyecto bajo
+`/user/iabd-user7/observatorio-telemetria` mediante WebHDFS. Requiere instalar las
+dependencias de `requirements.txt` y tener acceso al servicio WebHDFS configurado en el script.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\crear_estructura_hdfs.py
+```
+
+Ejemplo orientativo de salida:
+
+```text
+Destino HDFS: /user/iabd-user7/observatorio-telemetria
+OK /user/iabd-user7/observatorio-telemetria/bronze/postgresql
+OK /user/iabd-user7/observatorio-telemetria/bronze/csv
+...
+OK /user/iabd-user7/observatorio-telemetria/quarantine/kafka
+OK /user/iabd-user7/observatorio-telemetria/silver/telemetria
+OK /user/iabd-user7/observatorio-telemetria/gold
+Estructura creada correctamente.
+```
+
 ## Modelo de datos
 
 Modelo entidad-relación de las cuatro fuentes verificadas. Los nombres de campo siguen el

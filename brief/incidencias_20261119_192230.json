@@ -1,0 +1,5 @@
+{"id_incidencia": "4423fb81-2431-4635-a1dc-f55cacdf6e42", "id_dispositivo": "S003", "fecha": "2026-11-19T19:22:34.513806", "tipo": "fallo_sensor", "gravedad": "baja"}
+{"id_incidencia": "9385a776-2a94-41f6-ab2b-c7d44df29fc0", "id_dispositivo": "S003", "fecha": "2026-11-19T19:22:34.513893", "tipo": "temperatura_alta", "gravedad": "alta"}
+{"id_incidencia": "a9f4b452-3cc1-4f82-84cc-a4dba414178b", "id_dispositivo": "S002", "fecha": "2026-11-19T19:22:34.513931", "tipo": "consumo_anomalo", "gravedad": "alta"}
+{"id_incidencia": "daf7769b-d819-4230-990d-430efeb7432f", "id_dispositivo": "S001", "fecha": "2026-11-19T19:22:34.513961", "tipo": "temperatura_alta", "gravedad": "media"}
+{"id_incidencia": "165eb943-c5ca-4a8a-bb0a-033c71274707", "id_dispositivo": "S003", "fecha": "2026-11-19T19:22:34.513988", "tipo": "fallo_sensor", "gravedad": "baja"}
