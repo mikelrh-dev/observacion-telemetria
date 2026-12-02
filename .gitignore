@@ -17,6 +17,7 @@
 /data/outputs/
 /data/logs/
 .venv/
+.env
 *.parquet
 .ipynb_checkpoints/
 
