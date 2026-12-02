@@ -1,65 +1,166 @@
 # Observación de telemetría
 
-Equipo de 4 personas: una fuente por integrante. Responsable de JSONL: [pendiente de nombre].
+Reto colaborativo de Big Data para integrar datos energéticos y de telemetría de edificios,
+procesarlos en un Data Lake y facilitar su consulta y análisis.
 
-## Fuentes verificadas (25 nov 2026)
+## Fuentes
 
-- PostgreSQL REST: hadoop-master1.tartangalh.eus:3000 — CAÍDA (ConnectionRefused).
-- Kafka: hadoop-master1.tartangalh.eus:9092 — topic ethazi_telemetria, 3 particiones.
-- CSV en HDFS: /ethazi/fuentes/csv — 85 ficheros, edificios E001-E003.
-- JSONL en HDFS: /ethazi/fuentes/json — 85 ficheros, dispositivos S001-S005.
-
-Usar siempre el FQDN: "hadoop-master1" no resuelve. El análisis detallado está en
-ANALISIS_FUENTES.md, que no se versiona.
+| Origen | Ubicación o acceso | Contenido |
+| --- | --- | --- |
+| PostgreSQL mediante API REST | `hadoop-master1.tartangalh.eus:3000` | Edificios, dispositivos, métricas y mediciones históricas |
+| Apache Kafka | `hadoop-master1.tartangalh.eus:9092`, topic `ethazi_telemetria` | Eventos JSON de telemetría de dispositivos |
+| CSV en HDFS | `/ethazi/fuentes/grupo3/csv` | Consumos energéticos por edificio: fecha, kWh y coste |
+| JSONL en HDFS | `/ethazi/fuentes/grupo3/json` | Incidencias de dispositivos: fecha, tipo y gravedad |
 
 ## Convenciones
 
-UTC · ids canónicos · Bronze byte-a-byte · Parquet+Snappy · partición dt por fecha de evento ·
-los originales permanecen en HDFS sin modificar.
+Como equipo, usamos estas convenciones para que las distintas fuentes y capas del Data Lake
+puedan procesarse y consultarse de forma coherente. Las aplicamos en las transformaciones y
+documentamos cualquier excepción que requiera una fuente concreta.
+
+- **Fechas en UTC:** normalizamos a UTC las marcas temporales que procesamos en Silver. En
+  Bronze conservamos el valor recibido de la fuente.
+- **IDs canónicos:** en Silver usamos nombres y tipos comunes para los identificadores, de modo
+  que podamos relacionar registros de distintas fuentes. En Bronze mantenemos los campos
+  originales.
+- **Bronze conserva el origen:** guardamos los registros tal como se reciben, sin normalizarlos
+  ni corregirlos en esta capa. Las transformaciones se hacen en capas posteriores.
+- **Formato de las capas procesadas:** usamos Parquet con compresión Snappy en Silver y Gold.
+  Bronze conserva el formato original de cada fuente.
+- **Partición `dt`:** particionamos por la fecha del evento, calculada en UTC, las tablas de
+  eventos que lo requieran. No aplicamos esta partición automáticamente a las tablas de
+  referencia.
+- **Conservación de originales:** mantenemos en HDFS los datos de origen sin sobrescribirlos
+  durante el procesamiento.
 
 ## Estructura
 
-- src/ = código real (fuente de verdad); ingest/ lleva un .py por fuente.
-- notebooks/ = vacío por ahora. Se creará un .ipynb por fuente/capa cuando se confirme
-  el entorno (Zeppelin o Jupyter). La lógica real vive en src/*.py; el notebook solo
-  importa y demuestra. Limpiar los outputs antes de commit.
+- notebooks/zeppelin/ = notas exportadas de Zeppelin, ejecutadas en el clúster Hadoop.
+  Importar los archivos `.zpln` en Zeppelin; revisar y limpiar resultados antes de volver a exportar.
+- src/ = lógica reutilizable si se extrae de los notebooks; Spark no se ejecuta localmente.
 - dags/ = Airflow; sql/ = DDL/HQL de Hive; configs/ = umbrales y crosswalk de métricas.
-- data/ = espejo local del lake (bronze, silver, gold), ignorado salvo samples/.
-  El lake auténtico está en HDFS: /ethazi/bronze, /ethazi/silver, /ethazi/gold.
 - docs/ = memoria acumulativa, arquitectura y evidencias de cada hito.
 
 ### Crear la estructura del proyecto en HDFS
 
-El script `scripts/crear_estructura_hdfs.py` crea las carpetas del proyecto bajo
-`/user/iabd-user7/observatorio-telemetria` mediante WebHDFS. Requiere instalar las
-dependencias de `requirements.txt` y tener acceso al servicio WebHDFS configurado en el script.
-Asigna permisos `rwx` al grupo HDFS `iabd` en el proyecto y configura ACL predeterminadas para
-que los nuevos subdirectorios hereden el acceso. También habilita el permiso de recorrido en
-`/user/iabd-user7`, sin conceder al grupo permiso para listar el contenido del home.
+Importar `notebooks/zeppelin/00 - Crear estructura HDFS.zpln` en Zeppelin y ejecutar sus párrafos
+en orden con el intérprete Spark/Scala y la configuración Hadoop del clúster. La nota crea las
+carpetas bajo `/user/iabd-user7/observatorio-telemetria`. Asigna acceso `rwx` al grupo HDFS
+`iabd` y ACL predeterminadas para heredar permisos; en `/user/iabd-user7` solo concede recorrido,
+no listado.
 
-```powershell
-.\.venv\Scripts\python.exe scripts\crear_estructura_hdfs.py
-```
+### Crear la base Hive y registrar las tablas por capa
 
-Ejemplo orientativo de salida:
-
-```text
-Destino HDFS: /user/iabd-user7/observatorio-telemetria
-OK /user/iabd-user7/observatorio-telemetria/bronze/postgresql
-OK /user/iabd-user7/observatorio-telemetria/bronze/csv
-...
-OK /user/iabd-user7/observatorio-telemetria/quarantine/kafka
-OK /user/iabd-user7/observatorio-telemetria/silver/telemetria
-OK /user/iabd-user7/observatorio-telemetria/gold
-OK /user/iabd-user7/observatorio-telemetria/hive
-Estructura creada. Grupo iabd: rwx en el proyecto; ACL predeterminada en subdirectorios.
-```
+Importar `notebooks/zeppelin/01 - Crear base y tablas por capa.zpln` en Zeppelin y ejecutar sus párrafos
+en orden. Usa `%spark.sql` (no requiere el intérprete `%hive`) y comprueba que Spark esté
+conectado al Hive Metastore compartido. Crea una base común con tablas externas prefijadas
+`bronze_`, `silver_` y `quarantine_`, cada una con `LOCATION` en su carpeta HDFS. No crea
+tablas Gold todavía. Bronze se expone como registros raw de texto; Silver y Quarantine usan
+Parquet. Al eliminar el registro externo en Hive, los archivos permanecen en HDFS.
 
 ## Modelo de datos
 
-Modelo entidad-relación de las cuatro fuentes verificadas. Los nombres de campo siguen el
-dibujo original de `docs/arquitectura/`; la tabla siguiente los mapea a los campos reales de
-cada fuente, que son la fuente de verdad.
+### Bronze: datos de origen
+
+Bronze conserva los registros originales sin aplicar transformaciones que impidan recuperar su
+contenido. Estos ejemplos muestran los campos y valores observados en los ficheros de `docs/`;
+no representan una conversión al esquema Silver.
+
+#### Ejemplos de datos de origen
+
+Cada ejemplo muestra explícitamente la asociación entre el nombre del campo y su valor. El
+bloque del CSV se representa como objeto clave-valor para facilitar la lectura; el dato original
+sigue siendo una línea CSV.
+
+**PostgreSQL REST — edificios**
+
+```json
+{
+  "id_edificio": "E001",
+  "nombre": "Edificio Norte",
+  "ubicacion": "Bilbao"
+}
+```
+
+**PostgreSQL REST — dispositivos**
+
+```json
+{
+  "id_dispositivo": "S001",
+  "id_edificio": "E001",
+  "tipo": "Temperatura"
+}
+```
+
+**PostgreSQL REST — métricas**
+
+```json
+{
+  "id_metrica": "M01",
+  "nombre": "Temperatura",
+  "unidad_referencia": "°C"
+}
+```
+
+**PostgreSQL REST — mediciones**
+
+```json
+{
+  "id_medicion": 1,
+  "id_dispositivo": "S001",
+  "id_metrica": "M01",
+  "fecha": "2026-11-18T10:00:00",
+  "valor": 21.5,
+  "unidad": "°C"
+}
+```
+
+**CSV — consumos**
+
+```json
+{
+  "id_registro": "4b0a7a75-954a-4ca9-9b38-7de5aff63647",
+  "id_edificio": "E002",
+  "fecha": "2026-11-19T19:22:30.825441",
+  "consumo_kwh": 21.14,
+  "coste_eur": 3.81
+}
+```
+
+**JSONL — incidencias**
+
+```json
+{
+  "id_incidencia": "4423fb81-2431-4635-a1dc-f55cacdf6e42",
+  "id_dispositivo": "S003",
+  "fecha": "2026-11-19T19:22:34.513806",
+  "tipo": "fallo_sensor",
+  "gravedad": "baja"
+}
+```
+
+**Kafka — telemetría**
+
+```json
+{
+  "event_id": "73a42728-1f1c-44dd-9b54-a2c25e508f65",
+  "device_id": "S002",
+  "metric": "M02",
+  "value": 7.73,
+  "unit": "kWh",
+  "timestamp": "2026-11-19T16:05:43.120510"
+}
+```
+
+Las muestras corresponden a [`API REST.txt`](docs/API%20REST.txt),
+[`consumos_20261119_192230.csv`](docs/consumos_20261119_192230.csv),
+[`incidencias_20261119_192230.json`](docs/incidencias_20261119_192230.json) y
+[`kafka_telemetria_ejemplo.json`](docs/kafka_telemetria_ejemplo.json).
+
+### Silver: modelo lógico
+
+El modelo Silver normaliza los nombres y tipos para relacionar las cuatro fuentes. El diagrama
+resume las entidades principales y sus relaciones; los datos originales se conservan en Bronze.
 
 ```mermaid
 erDiagram
@@ -121,61 +222,32 @@ erDiagram
     }
 ```
 
-Mapeo de cada campo del diagrama al campo real verificado en su fuente:
-
-| Entidad del diagrama | Campo del diagrama | Campo real en la fuente |
-| --- | --- | --- |
-| EDIFICIOS | `id_edificio` | `id_edificio` (API, string) |
-| EDIFICIOS | `nombre_edificio` | `nombre` (API) |
-| EDIFICIOS | `ubicacion` | `ubicacion` (API) |
-| DISPOSITIVOS | `id_dispositivo` | `id_dispositivo` (API, string) |
-| DISPOSITIVOS | `id_edificio` | `id_edificio` (API, FK) |
-| DISPOSITIVOS | `tipo_dispositivo` | `tipo` (API) |
-| METRICAS | `id_metrica` | `id_metrica` (API, string) |
-| METRICAS | `nombre_metrica` | `nombre` (API) |
-| METRICAS | `unidad_referencia` | `unidad_referencia` (API) |
-| MEDICIONES_HISTORICAS | `id_medicion` | `id_medicion` (API, entero) |
-| MEDICIONES_HISTORICAS | `id_dispositivo` | `id_dispositivo` (API, FK) |
-| MEDICIONES_HISTORICAS | `id_metrica` | `id_metrica` (API, FK) |
-| MEDICIONES_HISTORICAS | `fecha_hora` | `fecha` (API, TIMESTAMP) |
-| MEDICIONES_HISTORICAS | `valor` | `valor` (API, DOUBLE) |
-| MEDICIONES_HISTORICAS | `unidad` | `unidad` (API) |
-| CONSUMOS_ENERGIA | `id_registro` | `id_registro` (CSV, STRING) |
-| CONSUMOS_ENERGIA | `id_edificio` | `id_edificio` (CSV, FK STRING) |
-| CONSUMOS_ENERGIA | `fecha_hora` | `fecha` (CSV, TIMESTAMP) |
-| CONSUMOS_ENERGIA | `consumo_kwh` | `consumo_kwh` (CSV, DOUBLE) |
-| CONSUMOS_ENERGIA | `coste_eur` | `coste_eur` (CSV, DOUBLE) |
-| INCIDENCIAS | `id_incidencia` | `id_incidencia` (JSONL, STRING) |
-| INCIDENCIAS | `id_dispositivo` | `id_dispositivo` (JSONL, FK STRING) |
-| INCIDENCIAS | `fecha_hora` | `fecha` (JSONL, TIMESTAMP) |
-| INCIDENCIAS | `tipo_incidencia` | `tipo` (JSONL, STRING) |
-| INCIDENCIAS | `gravedad` | `gravedad` (JSONL, STRING) |
-| TELEMETRIA | `id_evento` | sin confirmar: la especificación no define ID de evento |
-| TELEMETRIA | `id_dispositivo` | `id_dispositivo` (Kafka, según especificación) |
-| TELEMETRIA | `metrica` | `métrica` (Kafka, según especificación) |
-| TELEMETRIA | `valor` | `valor` (Kafka, según especificación) |
-| TELEMETRIA | `unidad` | `unidad` (Kafka, según especificación) |
-| TELEMETRIA | `fecha_hora` | `fecha` (Kafka, según especificación) |
-
-> **Nota:** `TELEMETRIA` refleja el esquema previsto (`id_dispositivo`, `métrica`, `valor`,
-> `unidad`, `fecha`), pendiente de confirmar contra un evento real; sus nombres exactos,
-> incluido `id_evento`, no están verificados. Según el dibujo original,
-> `MEDICIONES_HISTORICAS` y `TELEMETRIA` tienen los mismos seis campos y tipos: su unificación
-> con un campo `origen` está valorada en Silver y pendiente de decisión.
-
-Imagen suplementaria: [diagrama-entidad-relacion.png](docs/arquitectura/diagrama-entidad-relacion.png).
+![Diagrama entidad-relación de referencia](docs/ultimate_clean.jpg)
 
 ## Enlaces del proyecto
 
 - Repo GitHub: https://github.com/mikelrh-dev/observacion-telemetria
 - Project Kanban: https://github.com/users/mikelrh-dev/projects/4
 
-## Estado
+## Estado del reto por semanas
 
-Repo local y GitHub público. Project de GitHub creado, vinculado al repo y configurado
-con 9 hitos (7 fases) y sus fechas. Airflow pendiente. GitHub con incidencias el 25 nov.
+Checklist de trabajo organizado según la planificación y los entregables del reto. Las semanas
+3–10 corresponden a construcción y pruebas continuas; las tareas se completan de forma
+incremental.
 
-## Pendiente
-
-API REST del puerto 3000, permisos HDFS de escritura, leer un evento real de Kafka
-y conceder acceso al Project a la cuenta de GitHub autorizada.
+- [x] **Semana 1 — Planificación y diseño (4 h):** activar el equipo, definir el reto,
+  responsabilidades y reparto de fuentes; preparar y entregar el contrato de equipo.
+- [x] **Semana 2 — Diseño detallado (7 h):** acordar la arquitectura del sistema y el diseño
+  inicial del Data Lake y del modelo lógico.
+- [ ] **Semanas 3–10 — Construcción y prueba:** avanzar en las siguientes evidencias durante
+  las sesiones de implementación:
+  - [ ] Documentar Hive y el catálogo de tablas.
+  - [ ] Ingerir cada fuente en Bronze, preservando los datos originales, y documentar el proceso.
+  - [ ] Transformar, relacionar y validar los datos de Silver.
+  - [ ] Diseñar Gold y calcular KPIs que combinen información de varias fuentes.
+  - [ ] Automatizar y supervisar los procesos con Airflow.
+  - [ ] Integrar, probar y documentar el código fuente de la solución.
+- [ ] **Semana 11+ — Entregables y demo (7 h):** cerrar las evidencias del proyecto y preparar
+  la presentación final.
+  - [ ] **Exposición de resultados (paso 10):** presentar el reto y la solución al equipo docente.
+  - [ ] **Evaluación de resultados (paso 11):** evaluación final y feedback.
