@@ -1,27 +1,4 @@
-# Fuente 1: PostgreSQL `reto_ethazi` (API REST)
-
-Responsable: Jon
-Última revisión: 2 dic 2026
-
-## 1. Acceso
-
-| Dato | Valor |
-|---|---|
-| Base de datos | PostgreSQL `reto_ethazi` |
-| Acceso actual | API REST en `http://127.0.0.1:3000/<tabla>` |
-| Desde dónde | Solo desde dentro de `hadoop-master1` (Zeppelin). El puerto 3000 está cerrado desde fuera (comprobado 2 dic 2026). |
-| Formato de respuesta | JSON (lista de objetos) |
-| Extracción prevista | Con Spark (pendiente de confirmar: JDBC directo o API REST) |
-| Tipo de carga | Batch |
-
-Endpoints: `/edificios`, `/dispositivos`, `/metricas` (sin tilde), `/mediciones`.
-Existe también `/sensores`, no mencionado en el enunciado (ver preguntas abiertas).
-
-## 2. Modelo de datos
-
-```
-edificios 1 ──< N dispositivos 1 ──< N mediciones >── N 1 metricas
-```
+# Fuente 1: PostgreSQL
 
 ### edificios (3 filas)
 
@@ -69,7 +46,7 @@ Relación con otras fuentes:
 - `id_dispositivo` (S001–S005) → JSONL de incidencias y Kafka (`device_id`).
 - `id_metrica` (M01–M03) → Kafka (`metric`).
 
-## 3. Problemas de calidad detectados (tabla `mediciones`)
+## Problemas de calidad detectados (tabla `mediciones`)
 
 | # | Problema | Ejemplos (id_medicion) | Cuántos (muestra) |
 |---|---|---|---|
@@ -85,7 +62,7 @@ Relación con otras fuentes:
 Las tablas `edificios`, `dispositivos` y `metricas` no presentan problemas.
 No se han encontrado claves foráneas huérfanas.
 
-## 4. Reglas de tratamiento
+## Reglas de tratamiento
 
 ### Bronze
 
@@ -113,11 +90,3 @@ Se aplican en este orden:
 - Los rangos de la regla 6 son una propuesta; se ajustarán en `configs/`.
 - Los valores en cuarentena (85 °C, −10 kWh…) pueden alimentar las alertas de Gold.
 - Formato: Parquet + Snappy; `mediciones` particionada por `dt` (fecha del evento).
-
-## 5. Preguntas abiertas
-
-1. ¿Las fechas están en UTC o en hora local?
-2. ¿`mediciones` seguirá recibiendo filas durante el reto? (decide si hace falta carga incremental)
-3. ¿Cómo se hará la extracción: Spark JDBC o API REST? ¿Desde dónde se ejecuta?
-4. ¿Qué es `/sensores` (usa `Edificio_A` en lugar de `E001`)? ¿Entra en el reto?
-5. ¿Rangos válidos de temperatura y humedad?
