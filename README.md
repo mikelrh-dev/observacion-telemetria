@@ -33,6 +33,9 @@ los originales permanecen en HDFS sin modificar.
 El script `scripts/crear_estructura_hdfs.py` crea las carpetas del proyecto bajo
 `/user/iabd-user7/observatorio-telemetria` mediante WebHDFS. Requiere instalar las
 dependencias de `requirements.txt` y tener acceso al servicio WebHDFS configurado en el script.
+Asigna permisos `rwx` al grupo HDFS `iabd` en el proyecto y configura ACL predeterminadas para
+que los nuevos subdirectorios hereden el acceso. También habilita el permiso de recorrido en
+`/user/iabd-user7`, sin conceder al grupo permiso para listar el contenido del home.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\crear_estructura_hdfs.py
@@ -48,7 +51,8 @@ OK /user/iabd-user7/observatorio-telemetria/bronze/csv
 OK /user/iabd-user7/observatorio-telemetria/quarantine/kafka
 OK /user/iabd-user7/observatorio-telemetria/silver/telemetria
 OK /user/iabd-user7/observatorio-telemetria/gold
-Estructura creada correctamente.
+OK /user/iabd-user7/observatorio-telemetria/hive
+Estructura creada. Grupo iabd: rwx en el proyecto; ACL predeterminada en subdirectorios.
 ```
 
 ## Modelo de datos
