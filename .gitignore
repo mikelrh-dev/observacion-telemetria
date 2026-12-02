@@ -16,6 +16,7 @@
 # Artefactos generados
 /data/outputs/
 /data/logs/
+.venv/
 *.parquet
 .ipynb_checkpoints/
 
