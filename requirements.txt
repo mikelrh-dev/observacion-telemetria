@@ -1,2 +1,4 @@
 confluent-kafka==2.16.0
 hdfs==2.7.3
+python-dotenv==1.2.4
+requests==2.34.2
