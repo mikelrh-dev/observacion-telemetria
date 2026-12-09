@@ -10,7 +10,7 @@ procesarlos en un Data Lake y facilitar su consulta y análisis.
 | PostgreSQL mediante API REST | `hadoop-master1.tartangalh.eus:3000` | Edificios, dispositivos, métricas y mediciones históricas |
 | Apache Kafka | `hadoop-master1.tartangalh.eus:9092`, topic `ethazi_telemetria` | Eventos JSON de telemetría de dispositivos |
 | CSV en HDFS | `/ethazi/fuentes/grupo3/csv` | Consumos energéticos por edificio: fecha, kWh y coste |
-| JSONL en HDFS | `/ethazi/fuentes/grupo3/json` | Incidencias de dispositivos: fecha, tipo y gravedad |
+| JSON en HDFS | `/ethazi/fuentes/grupo3/json` | Incidencias de dispositivos: fecha, tipo y gravedad; según el reto, cada archivo usa JSON Lines (un objeto por línea) |
 
 ## Convenciones
 
@@ -25,8 +25,11 @@ documentamos cualquier excepción que requiera una fuente concreta.
   originales.
 - **Bronze conserva el origen:** guardamos los registros tal como se reciben, sin normalizarlos
   ni corregirlos en esta capa. Las transformaciones se hacen en capas posteriores.
-- **Formato de las capas procesadas:** usamos Parquet con compresión Snappy en Silver y Gold.
-  Bronze conserva el formato original de cada fuente.
+- **Formato de las capas procesadas:** se propone Parquet para Silver y Gold, pero el formato
+  definitivo, la compresión y las particiones quedan pendientes de discusión. Bronze conservará
+  los datos sin normalizarlos: los consumos mantienen el formato CSV, las incidencias el formato
+  JSON y las respuestas de la API REST se serializan como JSON. Para Kafka aún falta acordar cómo
+  persistir sus mensajes.
 - **Partición `dt`:** particionamos por la fecha del evento, calculada en UTC, las tablas de
   eventos que lo requieran. No aplicamos esta partición automáticamente a las tablas de
   referencia.
@@ -43,7 +46,7 @@ documentamos cualquier excepción que requiera una fuente concreta.
 
 ### Crear la estructura del proyecto en HDFS
 
-Importar `notebooks/zeppelin/00 - Crear estructura HDFS.zpln` en Zeppelin y ejecutar sus párrafos
+Importar `notebooks/zeppelin/00-Crear_estructura_HDFS.zpln` en Zeppelin y ejecutar sus párrafos
 en orden con el intérprete Spark/Scala y la configuración Hadoop del clúster. La nota crea las
 carpetas bajo `/user/iabd-user7/observatorio-telemetria`. Asigna acceso `rwx` al grupo HDFS
 `iabd` y ACL predeterminadas para heredar permisos; en `/user/iabd-user7` solo concede recorrido,
@@ -51,12 +54,37 @@ no listado.
 
 ### Crear la base Hive y registrar las tablas por capa
 
-Importar `notebooks/zeppelin/01 - Crear base y tablas por capa.zpln` en Zeppelin y ejecutar sus párrafos
+Importar `notebooks/zeppelin/01-Crear_base_y_tablas_por_capa.zpln` en Zeppelin y ejecutar sus párrafos
 en orden. Usa `%spark.sql` (no requiere el intérprete `%hive`) y comprueba que Spark esté
 conectado al Hive Metastore compartido. Crea una base común con tablas externas prefijadas
 `bronze_`, `silver_` y `quarantine_`, cada una con `LOCATION` en su carpeta HDFS. No crea
-tablas Gold todavía. Bronze se expone como registros raw de texto; Silver y Quarantine usan
-Parquet. Al eliminar el registro externo en Hive, los archivos permanecen en HDFS.
+tablas Gold todavía. El DDL registra cuatro tablas externas Bronze, siete Silver y cuatro de
+cuarentena. En Bronze, las tablas exponen el contenido como `raw_record`; las fuentes CSV y JSON
+mantienen sus formatos, y la respuesta de la API se serializará como JSON. La forma de persistir
+los mensajes Kafka está pendiente de decisión. Silver y Quarantine están declaradas como Parquet
+en el DDL; Parquet sigue siendo una propuesta para esas capas, no una decisión definitiva. Al
+eliminar el registro externo en Hive, los archivos permanecen en HDFS.
+
+## Diseño del Data Lake
+
+El diseño separa la conservación de los datos recibidos, su validación y normalización, y su
+explotación analítica. **El registro de tablas y la creación de directorios están implementados;
+la ingesta y las transformaciones todavía están pendientes.** Por tanto, las descripciones de
+Silver y Gold son el diseño previsto, no una afirmación de que esas capas ya contengan datos.
+
+| Capa | Propósito y tratamiento | Formato y ubicación prevista | Estado |
+| --- | --- | --- | --- |
+| **Bronze** | Conservar el contenido de cada origen sin normalizarlo, para poder recuperar el dato recibido. | Ubicaciones previstas: `bronze/postgresql`, `bronze/csv`, `bronze/json` y `bronze/kafka`, bajo `/user/iabd-user7/observatorio-telemetria/`. CSV y JSON conservan sus formatos; la respuesta de la API se serializa como JSON. El formato de archivo para Kafka está pendiente de acordar. | Hay cuatro tablas externas registradas; aún no se ha implementado la carga. |
+| **Silver** | Validar calidad e integridad, normalizar nombres, tipos y fechas, y relacionar las fuentes mediante identificadores comunes. Los registros no válidos se separan en cuarentena. | Se propone Parquet como formato de trabajo; falta acordar el formato definitivo, la compresión y las particiones. El diseño contempla tablas de edificios, dispositivos, métricas, mediciones históricas, consumos de energía, incidencias y telemetría; `dt` es una opción para particionar eventos. | Hay siete tablas externas registradas y cuatro tablas de cuarentena; faltan las transformaciones y la carga. |
+| **Gold** | Publicar conjuntos agregados para consulta, KPIs, detección de anomalías y alertas, combinando fuentes cuando aporte valor. | Se propone Parquet, pero el formato, las tablas y las particiones quedan pendientes de discusión según los KPIs que acuerde el equipo. | No hay tablas ni procesos Gold implementados todavía. |
+
+La ingesta prevista distingue la naturaleza de las fuentes: PostgreSQL mediante API REST se extraerá
+por lotes; los archivos CSV y JSON se procesarán conforme aparezcan en HDFS; Kafka se consumirá
+como flujo de mensajes. Para Kafka aún falta decidir cómo persistir esos mensajes en Bronze
+(por ejemplo, si se conservará cada `value` como texto y en qué formato de archivo), además del
+formato de almacenamiento de las capas. La estrategia concreta de extracción histórica e
+incremental, las frecuencias y la orquestación quedan pendientes de decisión e implementación.
+Airflow deberá automatizar y supervisar los procesos cuando se integre en la solución.
 
 ## Modelo de datos
 
@@ -127,7 +155,7 @@ sigue siendo una línea CSV.
 }
 ```
 
-**JSONL — incidencias**
+**JSON — incidencias** (el archivo de ejemplo usa JSON Lines: un objeto por línea)
 
 ```json
 {
@@ -229,25 +257,23 @@ erDiagram
 - Repo GitHub: https://github.com/mikelrh-dev/observacion-telemetria
 - Project Kanban: https://github.com/users/mikelrh-dev/projects/4
 
-## Estado del reto por semanas
+## Estado del reto
 
-Checklist de trabajo organizado según la planificación y los entregables del reto. Las semanas
-3–10 corresponden a construcción y pruebas continuas; las tareas se completan de forma
-incremental.
+### Planificación
+- [x] **Semana 1 (4 h) — Planificación y diseño:** definir el reto, repartir responsabilidades
+  y fuentes, y entregar el contrato de equipo.
+- [x] **Semana 2 (7 h) — Diseño detallado:** acordar la arquitectura, el Data Lake y el modelo lógico.
 
-- [x] **Semana 1 — Planificación y diseño (4 h):** activar el equipo, definir el reto,
-  responsabilidades y reparto de fuentes; preparar y entregar el contrato de equipo.
-- [x] **Semana 2 — Diseño detallado (7 h):** acordar la arquitectura del sistema y el diseño
-  inicial del Data Lake y del modelo lógico.
-- [ ] **Semanas 3–10 — Construcción y prueba:** avanzar en las siguientes evidencias durante
-  las sesiones de implementación:
+### Construcción y pruebas
+- [ ] **Semanas 3–10:** implementar y probar progresivamente las evidencias del reto.
+  - **Horas previstas:** S3: 4 h · S4: 7 h · S5: 2 h · S6: 2 h · S7–S10: 7 h por semana.
   - [ ] Documentar Hive y el catálogo de tablas.
-  - [ ] Ingerir cada fuente en Bronze, preservando los datos originales, y documentar el proceso.
-  - [ ] Transformar, relacionar y validar los datos de Silver.
-  - [ ] Diseñar Gold y calcular KPIs que combinen información de varias fuentes.
+  - [ ] Ingerir las fuentes en Bronze y documentar el proceso.
+  - [ ] Transformar, relacionar y validar los datos de Silver; gestionar los registros no válidos.
+  - [ ] Diseñar Gold y calcular KPIs que combinen fuentes.
+  - [ ] Detectar anomalías y definir alertas.
   - [ ] Automatizar y supervisar los procesos con Airflow.
-  - [ ] Integrar, probar y documentar el código fuente de la solución.
-- [ ] **Semana 11+ — Entregables y demo (7 h):** cerrar las evidencias del proyecto y preparar
-  la presentación final.
-  - [ ] **Exposición de resultados (paso 10):** presentar el reto y la solución al equipo docente.
-  - [ ] **Evaluación de resultados (paso 11):** evaluación final y feedback.
+  - [ ] Integrar, probar y documentar el código fuente.
+
+### Cierre
+- [ ] **Semana 11+ (7 h) — Entregables y demo:** cerrar el proyecto y preparar la demo y la exposición.
