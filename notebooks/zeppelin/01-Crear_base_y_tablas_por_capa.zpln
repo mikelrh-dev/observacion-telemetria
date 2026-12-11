@@ -2,22 +2,22 @@
   "paragraphs": [
     {
       "title": "Diseño y advertencias",
-      "text": "%md\n# Crear la base compartida y sus tablas por capa\n\nEsta nota crea una única base `grupo3_observacion_telemetria` con nombres prefijados por capa: `bronze_`, `silver_` y `quarantine_`. **No crea tablas Gold todavía.** Todas las tablas son externas y apuntan con `LOCATION` a su carpeta HDFS de capa; Hive conserva los metadatos y Spark/HDFS gestionan los archivos.\n\nLas tablas Bronze exponen cada línea del fichero como `raw_record` en formato TEXTFILE; si una fuente se guarda como JSON multilínea, habrá que acordar y ajustar su formato/SerDe antes de consultarla. Quarantine usa un esquema común Parquet (`raw_record`, `error_reason`, `source_path`, `quarantined_at`, `dt`). Silver usa el esquema canónico Parquet del README; `dt` particiona las tablas de eventos. Gold queda pendiente.\n\n> Ejecuta los párrafos en orden. `%spark.sql` requiere que el intérprete Spark esté conectado al Hive Metastore compartido. La comprobación inicial debe mostrar `hive`; si muestra `in-memory`, detente. Estas celdas registran tablas y preparan carpetas, pero no cargan ni transforman datos. Al eliminar una tabla externa se elimina su metadato, no los datos de HDFS.",
+      "text": "%md\n# Crear la base compartida y sus tablas por capa\n\nEsta nota crea una única base `grupo3_observacion_telemetria` con nombres prefijados por capa: `bronze_`, `silver_` y `quarantine_`. **No crea tablas Gold todavía.** Todas las tablas son externas y apuntan con `LOCATION` a su carpeta HDFS; Hive conserva los metadatos y Spark/HDFS gestionan los archivos.\n\nLas tablas Bronze exponen cada línea del fichero como `raw_record` en formato TEXTFILE. Por eso, los JSON que se consulten como registros completos deben guardarse con un objeto JSON por línea (JSON Lines); un JSON formateado en varias líneas quedaría dividido en varias filas de texto. Silver define sus columnas tipadas y usa JSON Lines con el `JsonSerDe` de HCatalog (componente que convierte entre objetos JSON y columnas Hive) y `TEXTFILE`; la columna de partición `dt` se representa en las carpetas, no dentro del objeto JSON. Quarantine conserva el esquema común Parquet (`raw_record`, `error_reason`, `source_path`, `quarantined_at`, `dt`). Parquet queda como formato alternativo para investigar y probar antes de implementar las cargas Silver.\n\n> Ejecuta los párrafos en orden. `%spark.sql` requiere que el intérprete Spark esté conectado al Hive Metastore compartido. La comprobación inicial debe mostrar `hive`; si muestra `in-memory`, detente. Estas celdas registran tablas y preparan carpetas, pero no cargan ni transforman datos. Al eliminar una tabla externa se elimina su metadato, no los datos de HDFS.",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:48+0000",
+      "dateUpdated": "2026-12-11T15:01:05+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/markdown",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "markdown",
           "editOnDblClick": true,
           "completionKey": "TAB",
           "completionSupport": false
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -26,20 +26,20 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183130_1978687444",
+      "jobName": "paragraph_1796999130337_1886463645",
       "id": "20261202-120000_0000000000",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:48+0000",
-      "dateFinished": "2026-12-09T15:08:48+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:05+0000",
+      "dateFinished": "2026-12-11T15:01:05+0000",
       "status": "FINISHED",
       "focus": true,
-      "$$hashKey": "object:3714",
+      "$$hashKey": "object:29451",
       "results": {
         "code": "SUCCESS",
         "msg": [
           {
             "type": "HTML",
-            "data": "<h1>Crear la base compartida y sus tablas por capa</h1>\n<p>Esta nota crea una única base <code>grupo3_observacion_telemetria</code> con nombres prefijados por capa: <code>bronze_</code>, <code>silver_</code> y <code>quarantine_</code>. <strong>No crea tablas Gold todavía.</strong> Todas las tablas son externas y apuntan con <code>LOCATION</code> a su carpeta HDFS de capa; Hive conserva los metadatos y Spark/HDFS gestionan los archivos.</p>\n<p>Las tablas Bronze exponen cada línea del fichero como <code>raw_record</code> en formato TEXTFILE; si una fuente se guarda como JSON multilínea, habrá que acordar y ajustar su formato/SerDe antes de consultarla. Quarantine usa un esquema común Parquet (<code>raw_record</code>, <code>error_reason</code>, <code>source_path</code>, <code>quarantined_at</code>, <code>dt</code>). Silver usa el esquema canónico Parquet del README; <code>dt</code> particiona las tablas de eventos. Gold queda pendiente.</p>\n<blockquote><p>Ejecuta los párrafos en orden. <code>%spark.sql</code> requiere que el intérprete Spark esté conectado al Hive Metastore compartido. La comprobación inicial debe mostrar <code>hive</code>; si muestra <code>in-memory</code>, detente. Estas celdas registran tablas y preparan carpetas, pero no cargan ni transforman datos. Al eliminar una tabla externa se elimina su metadato, no los datos de HDFS.</p>\n</blockquote>\n"
+            "data": "<h1>Crear la base compartida y sus tablas por capa</h1>\n<p>Esta nota crea una única base <code>grupo3_observacion_telemetria</code> con nombres prefijados por capa: <code>bronze_</code>, <code>silver_</code> y <code>quarantine_</code>. <strong>No crea tablas Gold todavía.</strong> Todas las tablas son externas y apuntan con <code>LOCATION</code> a su carpeta HDFS; Hive conserva los metadatos y Spark/HDFS gestionan los archivos.</p>\n<p>Las tablas Bronze exponen cada línea del fichero como <code>raw_record</code> en formato TEXTFILE. Por eso, los JSON que se consulten como registros completos deben guardarse con un objeto JSON por línea (JSON Lines); un JSON formateado en varias líneas quedaría dividido en varias filas de texto. Silver define sus columnas tipadas y usa JSON Lines con el <code>JsonSerDe</code> de HCatalog (componente que convierte entre objetos JSON y columnas Hive) y <code>TEXTFILE</code>; la columna de partición <code>dt</code> se representa en las carpetas, no dentro del objeto JSON. Quarantine conserva el esquema común Parquet (<code>raw_record</code>, <code>error_reason</code>, <code>source_path</code>, <code>quarantined_at</code>, <code>dt</code>). Parquet queda como formato alternativo para investigar y probar antes de implementar las cargas Silver.</p>\n<blockquote><p>Ejecuta los párrafos en orden. <code>%spark.sql</code> requiere que el intérprete Spark esté conectado al Hive Metastore compartido. La comprobación inicial debe mostrar <code>hive</code>; si muestra <code>in-memory</code>, detente. Estas celdas registran tablas y preparan carpetas, pero no cargan ni transforman datos. Al eliminar una tabla externa se elimina su metadato, no los datos de HDFS.</p>\n</blockquote>\n"
           }
         ]
       }
@@ -48,20 +48,20 @@
       "title": "Comprobar conexión al Hive Metastore",
       "text": "val catalog = spark.conf.get(\"spark.sql.catalogImplementation\", \"in-memory\")\nprintln(s\"spark.sql.catalogImplementation=$catalog\")\nrequire(catalog.equalsIgnoreCase(\"hive\"), \"Detenerse: Spark no está conectado al Hive Metastore compartido.\")",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:48+0000",
+      "dateUpdated": "2026-12-11T15:01:05+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/scala",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "scala",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -70,13 +70,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_469485767",
+      "jobName": "paragraph_1796999130337_740973422",
       "id": "20261202-120001_0000000001",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:48+0000",
-      "dateFinished": "2026-12-09T15:08:49+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:05+0000",
+      "dateFinished": "2026-12-11T15:01:05+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3715",
+      "$$hashKey": "object:29452",
       "results": {
         "code": "SUCCESS",
         "msg": [
@@ -91,20 +91,20 @@
       "title": "Preparar ubicaciones HDFS",
       "text": "import java.util.ArrayList\nimport org.apache.hadoop.fs.{FileSystem, Path}\nimport org.apache.hadoop.fs.permission.{AclEntry, AclEntryScope, AclEntryType, FsAction, FsPermission}\nimport scala.collection.JavaConverters._\n\nval group = \"iabd\"\nval base = new Path(\"/user/iabd-user7/observatorio-telemetria\")\nval fs = FileSystem.get(spark.sparkContext.hadoopConfiguration)\nval scheme = Option(fs.getUri.getScheme).getOrElse(\"\")\nrequire(Set(\"hdfs\", \"viewfs\").contains(scheme), s\"Se esperaba HDFS; filesystem configurado: ${fs.getUri}\")\n\ndef acl(scope: AclEntryScope): AclEntry =\n  new AclEntry.Builder()\n    .setScope(scope)\n    .setType(AclEntryType.GROUP)\n    .setName(group)\n    .setPermission(FsAction.ALL)\n    .build()\n\ndef aclEntries(items: AclEntry*): java.util.List[AclEntry] = {\n  val result = new ArrayList[AclEntry]()\n  items.foreach(item => result.add(item))\n  result\n}\n\nval relativeLocations = Seq(\n  \"hive/grupo3_observacion_telemetria.db\",\n  \"bronze\", \"bronze/postgresql\", \"bronze/csv\", \"bronze/json\", \"bronze/kafka\",\n  \"silver\", \"silver/edificios\", \"silver/dispositivos\", \"silver/metricas\",\n  \"silver/mediciones_historicas\", \"silver/consumos_energia\", \"silver/incidencias\", \"silver/telemetria\",\n  \"quarantine\", \"quarantine/postgresql\", \"quarantine/csv\", \"quarantine/json\", \"quarantine/kafka\"\n)\n\nrelativeLocations.foreach { relative =>\n  val path = new Path(base, relative)\n  fs.mkdirs(path)\n  fs.setPermission(path, new FsPermission(\"770\"))\n  fs.modifyAclEntries(path, aclEntries(acl(AclEntryScope.ACCESS), acl(AclEntryScope.DEFAULT)))\n  println(s\"OK $path\")\n}",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:49+0000",
+      "dateUpdated": "2026-12-11T15:01:05+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/scala",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "scala",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -113,19 +113,19 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1888930779",
+      "jobName": "paragraph_1796999130338_1705755572",
       "id": "20261202-120002_0000000002",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:49+0000",
-      "dateFinished": "2026-12-09T15:08:49+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:05+0000",
+      "dateFinished": "2026-12-11T15:01:06+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3716",
+      "$$hashKey": "object:29453",
       "results": {
         "code": "SUCCESS",
         "msg": [
           {
             "type": "TEXT",
-            "data": "OK /user/iabd-user7/observatorio-telemetria/hive/grupo3_observacion_telemetria.db\nOK /user/iabd-user7/observatorio-telemetria/bronze\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql\nOK /user/iabd-user7/observatorio-telemetria/bronze/csv\nOK /user/iabd-user7/observatorio-telemetria/bronze/json\nOK /user/iabd-user7/observatorio-telemetria/bronze/kafka\nOK /user/iabd-user7/observatorio-telemetria/silver\nOK /user/iabd-user7/observatorio-telemetria/silver/edificios\nOK /user/iabd-user7/observatorio-telemetria/silver/dispositivos\nOK /user/iabd-user7/observatorio-telemetria/silver/metricas\nOK /user/iabd-user7/observatorio-telemetria/silver/mediciones_historicas\nOK /user/iabd-user7/observatorio-telemetria/silver/consumos_energia\nOK /user/iabd-user7/observatorio-telemetria/silver/incidencias\nOK /user/iabd-user7/observatorio-telemetria/silver/telemetria\nOK /user/iabd-user7/observatorio-telemetria/quarantine\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql\nOK /user/iabd-user7/observatorio-telemetria/quarantine/csv\nOK /user/iabd-user7/observatorio-telemetria/quarantine/json\nOK /user/iabd-user7/observatorio-telemetria/quarantine/kafka\nimport java.util.ArrayList\nimport org.apache.hadoop.fs.{FileSystem, Path}\nimport org.apache.hadoop.fs.permission.{AclEntry, AclEntryScope, AclEntryType, FsAction, FsPermission}\nimport scala.collection.JavaConverters._\n\u001b[1m\u001b[34mgroup\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = iabd\n\u001b[1m\u001b[34mbase\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.Path\u001b[0m = /user/iabd-user7/observatorio-telemetria\n\u001b[1m\u001b[34mfs\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.FileSystem\u001b[0m = DFS[DFSClient[clientName=DFSClient_NONMAPREDUCE_457613042_32, ugi=iabd-user7 (auth:SIMPLE)]]\n\u001b[1m\u001b[34mscheme\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = hdfs\n\u001b[1m\u001b[34macl\u001b[0m: \u001b[1m\u001b[32m(scope: org.apache.hadoop.fs.permission.AclEntryScope)org.apache.hadoop.fs.permission.AclEntry\u001b[0m\n\u001b[1m\u001b[34maclEntries\u001b[0m: \u001b[1m\u001b[32m(items: org.apache.hadoop.fs.permission.AclEntry*)java.util.List[o...\n"
+            "data": "OK /user/iabd-user7/observatorio-telemetria/hive/grupo3_observacion_telemetria.db\nOK /user/iabd-user7/observatorio-telemetria/bronze\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql\nOK /user/iabd-user7/observatorio-telemetria/bronze/csv\nOK /user/iabd-user7/observatorio-telemetria/bronze/json\nOK /user/iabd-user7/observatorio-telemetria/bronze/kafka\nOK /user/iabd-user7/observatorio-telemetria/silver\nOK /user/iabd-user7/observatorio-telemetria/silver/edificios\nOK /user/iabd-user7/observatorio-telemetria/silver/dispositivos\nOK /user/iabd-user7/observatorio-telemetria/silver/metricas\nOK /user/iabd-user7/observatorio-telemetria/silver/mediciones_historicas\nOK /user/iabd-user7/observatorio-telemetria/silver/consumos_energia\nOK /user/iabd-user7/observatorio-telemetria/silver/incidencias\nOK /user/iabd-user7/observatorio-telemetria/silver/telemetria\nOK /user/iabd-user7/observatorio-telemetria/quarantine\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql\nOK /user/iabd-user7/observatorio-telemetria/quarantine/csv\nOK /user/iabd-user7/observatorio-telemetria/quarantine/json\nOK /user/iabd-user7/observatorio-telemetria/quarantine/kafka\nimport java.util.ArrayList\nimport org.apache.hadoop.fs.{FileSystem, Path}\nimport org.apache.hadoop.fs.permission.{AclEntry, AclEntryScope, AclEntryType, FsAction, FsPermission}\nimport scala.collection.JavaConverters._\n\u001b[1m\u001b[34mgroup\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = iabd\n\u001b[1m\u001b[34mbase\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.Path\u001b[0m = /user/iabd-user7/observatorio-telemetria\n\u001b[1m\u001b[34mfs\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.FileSystem\u001b[0m = DFS[DFSClient[clientName=DFSClient_NONMAPREDUCE_1732685487_40, ugi=iabd-user7 (auth:SIMPLE)]]\n\u001b[1m\u001b[34mscheme\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = hdfs\n\u001b[1m\u001b[34macl\u001b[0m: \u001b[1m\u001b[32m(scope: org.apache.hadoop.fs.permission.AclEntryScope)org.apache.hadoop.fs.permission.AclEntry\u001b[0m\n\u001b[1m\u001b[34maclEntries\u001b[0m: \u001b[1m\u001b[32m(items: org.apache.hadoop.fs.permission.AclEntry*)java.util.List[...\n"
           }
         ]
       }
@@ -134,20 +134,20 @@
       "title": "Crear base de datos",
       "text": "%spark.sql\nCREATE DATABASE IF NOT EXISTS grupo3_observacion_telemetria\nLOCATION '/user/iabd-user7/observatorio-telemetria/hive/grupo3_observacion_telemetria.db'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:49+0000",
+      "dateUpdated": "2026-12-11T15:01:06+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -156,13 +156,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_932591598",
+      "jobName": "paragraph_1796999130338_12781378",
       "id": "20261202-120003_0000000003",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:49+0000",
-      "dateFinished": "2026-12-09T15:08:51+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:06+0000",
+      "dateFinished": "2026-12-11T15:01:06+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3717",
+      "$$hashKey": "object:29454",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -172,20 +172,20 @@
       "title": "Crear tabla bronze_postgresql",
       "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.bronze_postgresql (\n  raw_record STRING\n)\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/bronze/postgresql'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:51+0000",
+      "dateUpdated": "2026-12-11T15:01:06+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -194,13 +194,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1692175255",
+      "jobName": "paragraph_1796999130338_2109392225",
       "id": "20261202-120004_0000000004",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:51+0000",
-      "dateFinished": "2026-12-09T15:08:52+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:06+0000",
+      "dateFinished": "2026-12-11T15:01:06+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3718",
+      "$$hashKey": "object:29455",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -210,20 +210,20 @@
       "title": "Crear tabla bronze_csv",
       "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.bronze_csv (\n  raw_record STRING\n)\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/bronze/csv'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:52+0000",
+      "dateUpdated": "2026-12-11T15:01:06+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -232,13 +232,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1645317366",
+      "jobName": "paragraph_1796999130338_1873837538",
       "id": "20261202-120005_0000000005",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:52+0000",
-      "dateFinished": "2026-12-09T15:08:52+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:06+0000",
+      "dateFinished": "2026-12-11T15:01:06+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3719",
+      "$$hashKey": "object:29456",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -248,20 +248,20 @@
       "title": "Crear tabla bronze_json",
       "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.bronze_json (\n  raw_record STRING\n)\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/bronze/json'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:52+0000",
+      "dateUpdated": "2026-12-11T15:01:06+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -270,13 +270,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_325420806",
+      "jobName": "paragraph_1796999130338_1467720813",
       "id": "20261202-120006_0000000006",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:52+0000",
-      "dateFinished": "2026-12-09T15:08:52+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:06+0000",
+      "dateFinished": "2026-12-11T15:01:06+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3720",
+      "$$hashKey": "object:29457",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -286,20 +286,20 @@
       "title": "Crear tabla bronze_kafka",
       "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.bronze_kafka (\n  raw_record STRING\n)\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/bronze/kafka'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:52+0000",
+      "dateUpdated": "2026-12-11T15:01:06+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -308,13 +308,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_642781343",
+      "jobName": "paragraph_1796999130338_46042904",
       "id": "20261202-120007_0000000007",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:52+0000",
-      "dateFinished": "2026-12-09T15:08:52+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:06+0000",
+      "dateFinished": "2026-12-11T15:01:06+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3721",
+      "$$hashKey": "object:29458",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -322,22 +322,22 @@
     },
     {
       "title": "Crear tabla silver_edificios",
-      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_edificios (\n  id_edificio STRING,\n  nombre_edificio STRING,\n  ubicacion STRING\n)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/edificios'",
+      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_edificios (\n  id_edificio STRING,\n  nombre_edificio STRING,\n  ubicacion STRING\n)\nROW FORMAT SERDE\n'org.apache.hive.hcatalog.data.JsonSerDe'\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/edificios'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:52+0000",
+      "dateUpdated": "2026-12-11T15:01:06+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -346,13 +346,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1213573791",
+      "jobName": "paragraph_1796999130338_1712681991",
       "id": "20261202-120008_0000000008",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:52+0000",
-      "dateFinished": "2026-12-09T15:08:52+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:06+0000",
+      "dateFinished": "2026-12-11T15:01:06+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3722",
+      "$$hashKey": "object:29459",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -360,22 +360,22 @@
     },
     {
       "title": "Crear tabla silver_dispositivos",
-      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_dispositivos (\n  id_dispositivo STRING,\n  id_edificio STRING,\n  tipo_dispositivo STRING\n)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/dispositivos'",
+      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_dispositivos (\n  id_dispositivo STRING,\n  id_edificio STRING,\n  tipo_dispositivo STRING\n)\nROW FORMAT SERDE\n'org.apache.hive.hcatalog.data.JsonSerDe'\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/dispositivos'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:52+0000",
+      "dateUpdated": "2026-12-11T15:01:06+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -384,13 +384,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1594034305",
+      "jobName": "paragraph_1796999130338_918543933",
       "id": "20261202-120009_0000000009",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:52+0000",
-      "dateFinished": "2026-12-09T15:08:53+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:06+0000",
+      "dateFinished": "2026-12-11T15:01:07+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3723",
+      "$$hashKey": "object:29460",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -398,22 +398,22 @@
     },
     {
       "title": "Crear tabla silver_metricas",
-      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_metricas (\n  id_metrica STRING,\n  nombre_metrica STRING,\n  unidad_referencia STRING\n)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/metricas'",
+      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_metricas (\n  id_metrica STRING,\n  nombre_metrica STRING,\n  unidad_referencia STRING\n)\nROW FORMAT SERDE\n'org.apache.hive.hcatalog.data.JsonSerDe'\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/metricas'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:53+0000",
+      "dateUpdated": "2026-12-11T15:01:07+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -422,13 +422,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_761502557",
+      "jobName": "paragraph_1796999130338_1222737997",
       "id": "20261202-120010_0000000010",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:53+0000",
-      "dateFinished": "2026-12-09T15:08:53+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:07+0000",
+      "dateFinished": "2026-12-11T15:01:07+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3724",
+      "$$hashKey": "object:29461",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -436,22 +436,22 @@
     },
     {
       "title": "Crear tabla silver_mediciones_historicas",
-      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_mediciones_historicas (\n  id_medicion INT,\n  id_dispositivo STRING,\n  id_metrica STRING,\n  fecha_hora TIMESTAMP,\n  valor DOUBLE,\n  unidad STRING\n)\nPARTITIONED BY (dt STRING)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/mediciones_historicas'",
+      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_mediciones_historicas (\n  id_medicion INT,\n  id_dispositivo STRING,\n  id_metrica STRING,\n  fecha_hora TIMESTAMP,\n  valor DOUBLE,\n  unidad STRING\n)\nPARTITIONED BY (dt STRING)\nROW FORMAT SERDE\n'org.apache.hive.hcatalog.data.JsonSerDe'\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/mediciones_historicas'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:53+0000",
+      "dateUpdated": "2026-12-11T15:01:07+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -460,13 +460,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1001395965",
+      "jobName": "paragraph_1796999130338_472349791",
       "id": "20261202-120011_0000000011",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:53+0000",
-      "dateFinished": "2026-12-09T15:08:53+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:07+0000",
+      "dateFinished": "2026-12-11T15:01:07+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3725",
+      "$$hashKey": "object:29462",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -474,22 +474,22 @@
     },
     {
       "title": "Crear tabla silver_consumos_energia",
-      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_consumos_energia (\n  id_registro STRING,\n  id_edificio STRING,\n  fecha_hora TIMESTAMP,\n  consumo_kwh DOUBLE,\n  coste_eur DOUBLE\n)\nPARTITIONED BY (dt STRING)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/consumos_energia'",
+      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_consumos_energia (\n  id_registro STRING,\n  id_edificio STRING,\n  fecha_hora TIMESTAMP,\n  consumo_kwh DOUBLE,\n  coste_eur DOUBLE\n)\nPARTITIONED BY (dt STRING)\nROW FORMAT SERDE\n'org.apache.hive.hcatalog.data.JsonSerDe'\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/consumos_energia'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:53+0000",
+      "dateUpdated": "2026-12-11T15:01:07+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -498,13 +498,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1944249079",
+      "jobName": "paragraph_1796999130338_591952174",
       "id": "20261202-120012_0000000012",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:53+0000",
-      "dateFinished": "2026-12-09T15:08:53+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:07+0000",
+      "dateFinished": "2026-12-11T15:01:07+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3726",
+      "$$hashKey": "object:29463",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -512,22 +512,22 @@
     },
     {
       "title": "Crear tabla silver_incidencias",
-      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_incidencias (\n  id_incidencia STRING,\n  id_dispositivo STRING,\n  fecha_hora TIMESTAMP,\n  tipo_incidencia STRING,\n  gravedad STRING\n)\nPARTITIONED BY (dt STRING)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/incidencias'",
+      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_incidencias (\n  id_incidencia STRING,\n  id_dispositivo STRING,\n  fecha_hora TIMESTAMP,\n  tipo_incidencia STRING,\n  gravedad STRING\n)\nPARTITIONED BY (dt STRING)\nROW FORMAT SERDE\n'org.apache.hive.hcatalog.data.JsonSerDe'\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/incidencias'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:53+0000",
+      "dateUpdated": "2026-12-11T15:01:07+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -536,13 +536,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_327893908",
+      "jobName": "paragraph_1796999130338_1636931318",
       "id": "20261202-120013_0000000013",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:53+0000",
-      "dateFinished": "2026-12-09T15:08:53+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:07+0000",
+      "dateFinished": "2026-12-11T15:01:07+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3727",
+      "$$hashKey": "object:29464",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -550,22 +550,22 @@
     },
     {
       "title": "Crear tabla silver_telemetria",
-      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_telemetria (\n  id_evento STRING,\n  id_dispositivo STRING,\n  metrica STRING,\n  valor DOUBLE,\n  unidad STRING,\n  fecha_hora TIMESTAMP\n)\nPARTITIONED BY (dt STRING)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/telemetria'",
+      "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.silver_telemetria (\n  id_evento STRING,\n  id_dispositivo STRING,\n  id_metrica STRING,\n  valor DOUBLE,\n  unidad STRING,\n  fecha_hora TIMESTAMP\n)\nPARTITIONED BY (dt STRING)\nROW FORMAT SERDE\n'org.apache.hive.hcatalog.data.JsonSerDe'\nSTORED AS TEXTFILE\nLOCATION '/user/iabd-user7/observatorio-telemetria/silver/telemetria'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:53+0000",
+      "dateUpdated": "2026-12-11T15:01:07+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -574,13 +574,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_508093536",
+      "jobName": "paragraph_1796999130338_861650866",
       "id": "20261202-120014_0000000014",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:53+0000",
-      "dateFinished": "2026-12-09T15:08:53+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:07+0000",
+      "dateFinished": "2026-12-11T15:01:07+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3728",
+      "$$hashKey": "object:29465",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -590,20 +590,20 @@
       "title": "Crear tabla quarantine_postgresql",
       "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.quarantine_postgresql (\n  raw_record STRING,\n  error_reason STRING,\n  source_path STRING,\n  quarantined_at TIMESTAMP\n)\nPARTITIONED BY (dt STRING)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/quarantine/postgresql'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:53+0000",
+      "dateUpdated": "2026-12-11T15:01:07+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -612,13 +612,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_725379208",
+      "jobName": "paragraph_1796999130338_1570574878",
       "id": "20261202-120015_0000000015",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:53+0000",
-      "dateFinished": "2026-12-09T15:08:53+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:07+0000",
+      "dateFinished": "2026-12-11T15:01:07+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3729",
+      "$$hashKey": "object:29466",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -628,20 +628,20 @@
       "title": "Crear tabla quarantine_csv",
       "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.quarantine_csv (\n  raw_record STRING,\n  error_reason STRING,\n  source_path STRING,\n  quarantined_at TIMESTAMP\n)\nPARTITIONED BY (dt STRING)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/quarantine/csv'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:53+0000",
+      "dateUpdated": "2026-12-11T15:01:07+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -650,13 +650,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1661148774",
+      "jobName": "paragraph_1796999130338_1478633627",
       "id": "20261202-120016_0000000016",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:53+0000",
-      "dateFinished": "2026-12-09T15:08:54+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:07+0000",
+      "dateFinished": "2026-12-11T15:01:07+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3730",
+      "$$hashKey": "object:29467",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -666,20 +666,20 @@
       "title": "Crear tabla quarantine_json",
       "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.quarantine_json (\n  raw_record STRING,\n  error_reason STRING,\n  source_path STRING,\n  quarantined_at TIMESTAMP\n)\nPARTITIONED BY (dt STRING)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/quarantine/json'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:54+0000",
+      "dateUpdated": "2026-12-11T15:01:07+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -688,13 +688,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1480443579",
+      "jobName": "paragraph_1796999130338_1779811116",
       "id": "20261202-120017_0000000017",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:54+0000",
-      "dateFinished": "2026-12-09T15:08:54+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:07+0000",
+      "dateFinished": "2026-12-11T15:01:08+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3731",
+      "$$hashKey": "object:29468",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -704,20 +704,20 @@
       "title": "Crear tabla quarantine_kafka",
       "text": "%spark.sql\nCREATE EXTERNAL TABLE IF NOT EXISTS grupo3_observacion_telemetria.quarantine_kafka (\n  raw_record STRING,\n  error_reason STRING,\n  source_path STRING,\n  quarantined_at TIMESTAMP\n)\nPARTITIONED BY (dt STRING)\nSTORED AS PARQUET\nLOCATION '/user/iabd-user7/observatorio-telemetria/quarantine/kafka'",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:54+0000",
+      "dateUpdated": "2026-12-11T15:01:08+0000",
       "progress": 0,
       "config": {
-        "colWidth": 12,
-        "editorMode": "ace/mode/sql",
-        "fontSize": 9,
-        "results": {},
-        "enabled": true,
         "editorSetting": {
           "language": "sql",
           "editOnDblClick": false,
           "completionKey": "TAB",
           "completionSupport": true
-        }
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -726,13 +726,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1817647826",
+      "jobName": "paragraph_1796999130338_376460",
       "id": "20261202-120018_0000000018",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:54+0000",
-      "dateFinished": "2026-12-09T15:08:54+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:08+0000",
+      "dateFinished": "2026-12-11T15:01:08+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3732",
+      "$$hashKey": "object:29469",
       "results": {
         "code": "SUCCESS",
         "msg": []
@@ -742,9 +742,15 @@
       "title": "Verificar tablas",
       "text": "%spark.sql\nSHOW TABLES IN grupo3_observacion_telemetria",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:54+0000",
+      "dateUpdated": "2026-12-11T15:01:08+0000",
       "progress": 0,
       "config": {
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
         "colWidth": 12,
         "editorMode": "ace/mode/sql",
         "fontSize": 9,
@@ -779,13 +785,7 @@
             }
           }
         },
-        "enabled": true,
-        "editorSetting": {
-          "language": "sql",
-          "editOnDblClick": false,
-          "completionKey": "TAB",
-          "completionSupport": true
-        }
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -794,13 +794,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_582193187",
+      "jobName": "paragraph_1796999130338_182283685",
       "id": "20261202-120019_0000000019",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:54+0000",
-      "dateFinished": "2026-12-09T15:08:54+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:08+0000",
+      "dateFinished": "2026-12-11T15:01:08+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3733",
+      "$$hashKey": "object:29470",
       "results": {
         "code": "SUCCESS",
         "msg": [
@@ -815,9 +815,15 @@
       "title": "Verificar ubicación de la base",
       "text": "%spark.sql\nDESCRIBE DATABASE EXTENDED grupo3_observacion_telemetria",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-09T15:08:54+0000",
+      "dateUpdated": "2026-12-11T15:01:08+0000",
       "progress": 0,
       "config": {
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
         "colWidth": 12,
         "editorMode": "ace/mode/sql",
         "fontSize": 9,
@@ -851,13 +857,7 @@
             }
           }
         },
-        "enabled": true,
-        "editorSetting": {
-          "language": "sql",
-          "editOnDblClick": false,
-          "completionKey": "TAB",
-          "completionSupport": true
-        }
+        "enabled": true
       },
       "settings": {
         "params": {},
@@ -866,13 +866,13 @@
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1796237183131_1178726743",
+      "jobName": "paragraph_1796999130338_802281853",
       "id": "20261202-120020_0000000020",
-      "dateCreated": "2026-12-02T18:46:23+0000",
-      "dateStarted": "2026-12-09T15:08:54+0000",
-      "dateFinished": "2026-12-09T15:08:54+0000",
+      "dateCreated": "2026-12-11T14:25:30+0000",
+      "dateStarted": "2026-12-11T15:01:08+0000",
+      "dateFinished": "2026-12-11T15:01:08+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:3734",
+      "$$hashKey": "object:29471",
       "results": {
         "code": "SUCCESS",
         "msg": [
@@ -884,8 +884,8 @@
       }
     }
   ],
-  "name": "01 - Crear base y tablas por capa",
-  "id": "2N89VEPZA",
+  "name": "01-Crear_base_y_tablas_por_capa",
+  "id": "2NBK5GXYW",
   "defaultInterpreterGroup": "spark",
   "version": "0.10.0",
   "noteParams": {},
@@ -896,6 +896,8 @@
     "looknfeel": "default",
     "personalizedMode": "false"
   },
-  "info": {},
-  "path": "/01 - Crear base y tablas por capa"
+  "info": {
+    "isRunning": false
+  },
+  "path": "/01-Crear_base_y_tablas_por_capa"
 }
