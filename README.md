@@ -22,14 +22,18 @@ documentamos cualquier excepción que requiera una fuente concreta.
   Bronze conservamos el valor recibido de la fuente.
 - **IDs canónicos:** en Silver usamos nombres y tipos comunes para los identificadores, de modo
   que podamos relacionar registros de distintas fuentes. En Bronze mantenemos los campos
-  originales.
+  originales. En telemetría, `event_id` pasa a `id_evento`, `device_id` a `id_dispositivo` y
+  `metric` a `id_metrica`, conservando los códigos como `M02` para relacionarlos con `metricas`.
 - **Bronze conserva el origen:** guardamos los registros tal como se reciben, sin normalizarlos
   ni corregirlos en esta capa. Las transformaciones se hacen en capas posteriores.
-- **Formato de las capas procesadas:** se propone Parquet para Silver y Gold, pero el formato
-  definitivo, la compresión y las particiones quedan pendientes de discusión. Bronze conservará
-  los datos sin normalizarlos: los consumos mantienen el formato CSV, las incidencias el formato
-  JSON y las respuestas de la API REST se serializan como JSON. Para Kafka aún falta acordar cómo
-  persistir sus mensajes.
+- **Formato de las capas procesadas:** Silver se almacenará inicialmente como JSON Lines (un objeto
+  por línea); se investigará y probará Parquet como alternativa, por lo que la decisión podría
+  cambiar. El DDL (lenguaje de definición de datos: sentencias SQL que declaran bases, tablas y
+  columnas) del notebook configura un lector JSON línea a línea para Silver y mantiene Parquet
+  para Quarantine.
+  Bronze conservará los datos sin normalizarlos: los consumos mantienen el formato CSV, las
+  incidencias y las respuestas de la API REST se serializan como JSON. Los mensajes Kafka se
+  persistirán como JSON Lines: un evento JSON por línea.
 - **Partición `dt`:** particionamos por la fecha del evento, calculada en UTC, las tablas de
   eventos que lo requieran. No aplicamos esta partición automáticamente a las tablas de
   referencia.
@@ -41,7 +45,7 @@ documentamos cualquier excepción que requiera una fuente concreta.
 - notebooks/zeppelin/ = notas exportadas de Zeppelin, ejecutadas en el clúster Hadoop.
   Importar los archivos `.zpln` en Zeppelin; revisar y limpiar resultados antes de volver a exportar.
 - src/ = lógica reutilizable si se extrae de los notebooks; Spark no se ejecuta localmente.
-- dags/ = Airflow; sql/ = DDL/HQL de Hive; configs/ = umbrales y crosswalk de métricas.
+- dags/ = Airflow; sql/ = DDL/HQL de Hive; configs/ = umbrales y tablas de equivalencias de métricas.
 - docs/ = memoria acumulativa, arquitectura y evidencias de cada hito.
 
 ### Crear la estructura del proyecto en HDFS
@@ -56,34 +60,36 @@ no listado.
 
 Importar `notebooks/zeppelin/01-Crear_base_y_tablas_por_capa.zpln` en Zeppelin y ejecutar sus párrafos
 en orden. Usa `%spark.sql` (no requiere el intérprete `%hive`) y comprueba que Spark esté
-conectado al Hive Metastore compartido. Crea una base común con tablas externas prefijadas
+conectado al Hive Metastore compartido. Crea una base común con tablas externas (Hive registra su
+esquema y ubicación HDFS; los archivos se almacenan aparte) prefijadas
 `bronze_`, `silver_` y `quarantine_`, cada una con `LOCATION` en su carpeta HDFS. No crea
 tablas Gold todavía. El DDL registra cuatro tablas externas Bronze, siete Silver y cuatro de
 cuarentena. En Bronze, las tablas exponen el contenido como `raw_record`; las fuentes CSV y JSON
 mantienen sus formatos, y la respuesta de la API se serializará como JSON. La forma de persistir
-los mensajes Kafka está pendiente de decisión. Silver y Quarantine están declaradas como Parquet
-en el DDL; Parquet sigue siendo una propuesta para esas capas, no una decisión definitiva. Al
+los mensajes Kafka será JSON Lines, un evento por línea. Silver también se almacenará inicialmente
+como JSON Lines; se investigará Parquet como alternativa. El DDL actual refleja esa elección para
+Silver y mantiene Parquet para Quarantine. Al
 eliminar el registro externo en Hive, los archivos permanecen en HDFS.
 
 ## Diseño del Data Lake
 
 El diseño separa la conservación de los datos recibidos, su validación y normalización, y su
 explotación analítica. **El registro de tablas y la creación de directorios están implementados;
-la ingesta y las transformaciones todavía están pendientes.** Por tanto, las descripciones de
-Silver y Gold son el diseño previsto, no una afirmación de que esas capas ya contengan datos.
+el diseño de transformaciones Silver está planteado, pero su ingesta y ejecución están pendientes.**
+Gold es una fase futura que todavía no se ha diseñado.
 
 | Capa | Propósito y tratamiento | Formato y ubicación prevista | Estado |
 | --- | --- | --- | --- |
-| **Bronze** | Conservar el contenido de cada origen sin normalizarlo, para poder recuperar el dato recibido. | Ubicaciones previstas: `bronze/postgresql`, `bronze/csv`, `bronze/json` y `bronze/kafka`, bajo `/user/iabd-user7/observatorio-telemetria/`. CSV y JSON conservan sus formatos; la respuesta de la API se serializa como JSON. El formato de archivo para Kafka está pendiente de acordar. | Hay cuatro tablas externas registradas; aún no se ha implementado la carga. |
-| **Silver** | Validar calidad e integridad, normalizar nombres, tipos y fechas, y relacionar las fuentes mediante identificadores comunes. Los registros no válidos se separan en cuarentena. | Se propone Parquet como formato de trabajo; falta acordar el formato definitivo, la compresión y las particiones. El diseño contempla tablas de edificios, dispositivos, métricas, mediciones históricas, consumos de energía, incidencias y telemetría; `dt` es una opción para particionar eventos. | Hay siete tablas externas registradas y cuatro tablas de cuarentena; faltan las transformaciones y la carga. |
-| **Gold** | Publicar conjuntos agregados para consulta, KPIs, detección de anomalías y alertas, combinando fuentes cuando aporte valor. | Se propone Parquet, pero el formato, las tablas y las particiones quedan pendientes de discusión según los KPIs que acuerde el equipo. | No hay tablas ni procesos Gold implementados todavía. |
+| **Bronze** | Conservar el contenido de cada origen sin normalizarlo, para poder recuperar el dato recibido. | Ubicaciones previstas: `bronze/postgresql`, `bronze/csv`, `bronze/json` y `bronze/kafka`, bajo `/user/iabd-user7/observatorio-telemetria/`. CSV conserva CSV; incidencias, API REST y Kafka se almacenan como JSON, con Kafka en JSON Lines (un evento por línea). | Hay cuatro tablas externas registradas; aún no se ha implementado la carga. |
+| **Silver** | Validar calidad e integridad, normalizar nombres, tipos y fechas, y relacionar las fuentes mediante identificadores comunes. Los registros no válidos se separan en cuarentena. | El diseño contempla las siete entidades del modelo lógico. El formato inicial es JSON Lines, con `dt` como partición de las tablas de eventos. Se investigará y probará Parquet como alternativa. | Hay siete tablas externas registradas y cuatro tablas de cuarentena; el diseño de transformación está planteado, pero faltan ingesta y ejecución. |
+| **Gold** | Fase futura de explotación analítica; su contenido se definirá más adelante. | Aún no se ha diseñado. | No hay tablas ni procesos Gold. |
 
 La ingesta prevista distingue la naturaleza de las fuentes: PostgreSQL mediante API REST se extraerá
 por lotes; los archivos CSV y JSON se procesarán conforme aparezcan en HDFS; Kafka se consumirá
-como flujo de mensajes. Para Kafka aún falta decidir cómo persistir esos mensajes en Bronze
-(por ejemplo, si se conservará cada `value` como texto y en qué formato de archivo), además del
-formato de almacenamiento de las capas. La estrategia concreta de extracción histórica e
-incremental, las frecuencias y la orquestación quedan pendientes de decisión e implementación.
+como flujo de mensajes. En Bronze, Kafka se persistirá como JSON Lines: cada mensaje JSON completo
+se escribirá como una línea, sin envolver los eventos en un array. La estrategia concreta de
+extracción histórica e incremental, las frecuencias y la orquestación quedan pendientes de decisión
+e implementación.
 Airflow deberá automatizar y supervisar los procesos cuando se integre en la solución.
 
 ## Modelo de datos
@@ -96,9 +102,7 @@ no representan una conversión al esquema Silver.
 
 #### Ejemplos de datos de origen
 
-Cada ejemplo muestra explícitamente la asociación entre el nombre del campo y su valor. El
-bloque del CSV se representa como objeto clave-valor para facilitar la lectura; el dato original
-sigue siendo una línea CSV.
+Los ejemplos muestran los campos y valores observados en cada fuente.
 
 **PostgreSQL REST — edificios**
 
@@ -145,15 +149,9 @@ sigue siendo una línea CSV.
 
 **CSV — consumos**
 
-```json
-{
-  "id_registro": "4b0a7a75-954a-4ca9-9b38-7de5aff63647",
-  "id_edificio": "E002",
-  "fecha": "2026-11-19T19:22:30.825441",
-  "consumo_kwh": 21.14,
-  "coste_eur": 3.81
-}
-```
+| `id_registro` | `id_edificio` | `fecha` | `consumo_kwh` | `coste_eur` |
+|---|---|---|---:|---:|
+| `4b0a7a75-954a-4ca9-9b38-7de5aff63647` | `E002` | `2026-11-19T19:22:30.825441` | 21.14 | 3.81 |
 
 **JSON — incidencias** (el archivo de ejemplo usa JSON Lines: un objeto por línea)
 
@@ -180,77 +178,81 @@ sigue siendo una línea CSV.
 }
 ```
 
-Las muestras corresponden a [`API REST.txt`](docs/API%20REST.txt),
-[`consumos_20261119_192230.csv`](docs/consumos_20261119_192230.csv),
-[`incidencias_20261119_192230.json`](docs/incidencias_20261119_192230.json) y
-[`kafka_telemetria_ejemplo.json`](docs/kafka_telemetria_ejemplo.json).
+Las muestras corresponden a [`API REST.txt`](docs/fuentes_ejemplo/API%20REST.txt),
+[`consumos_20261119_192230.csv`](docs/fuentes_ejemplo/consumos_20261119_192230.csv),
+[`incidencias_20261119_192230.json`](docs/fuentes_ejemplo/incidencias_20261119_192230.json) y
+[`kafka_telemetria_ejemplo.json`](docs/fuentes_ejemplo/kafka_telemetria_ejemplo.json).
 
 ### Silver: modelo lógico
 
-El modelo Silver normaliza los nombres y tipos para relacionar las cuatro fuentes. El diagrama
-resume las entidades principales y sus relaciones; los datos originales se conservan en Bronze.
+El modelo lógico de Silver se representa siguiendo el diagrama entidad-relación de referencia.
+Los identificadores y las relaciones se muestran como parte del modelo conceptual; los datos
+originales se conservan en Bronze.
 
 ```mermaid
 erDiagram
-    accTitle: Modelo entidad-relación de telemetría
-    accDescr: Siete entidades de las cuatro fuentes verificadas y sus relaciones de uno a cero o muchos; los nombres de campo del dibujo original se mapean a los campos reales en la tabla siguiente.
+    accTitle: Modelo entidad-relacion de las siete entidades
+    accDescr: Las siete entidades del datalake y sus relaciones. Los identificadores respetan los tipos del modelo: id_medicion es entero y los demás identificadores son cadenas.
 
-    EDIFICIOS ||--o{ DISPOSITIVOS : "contiene"
-    EDIFICIOS ||--o{ CONSUMOS_ENERGIA : "registra"
-    DISPOSITIVOS ||--o{ INCIDENCIAS : "presenta"
-    DISPOSITIVOS ||--o{ MEDICIONES_HISTORICAS : "genera"
-    DISPOSITIVOS ||--o{ TELEMETRIA : "genera"
-    METRICAS ||--o{ MEDICIONES_HISTORICAS : "describe"
-    METRICAS ||--o{ TELEMETRIA : "describe"
+    EDIFICIOS ||--o{ DISPOSITIVOS : contiene
+    EDIFICIOS ||--o{ CONSUMOS_ENERGIA : registra
+    DISPOSITIVOS ||--o{ INCIDENCIAS : presenta
+    DISPOSITIVOS ||--o{ MEDICIONES_HISTORICAS : genera
+    DISPOSITIVOS ||--o{ TELEMETRIA : genera
+    METRICAS ||--o{ MEDICIONES_HISTORICAS : describe
+    METRICAS ||--o{ TELEMETRIA : describe
 
     EDIFICIOS {
-        string id_edificio PK "🔑 Identificador del edificio"
-        string nombre_edificio "🏢 Nombre del edificio"
-        string ubicacion "🏢 Ubicación"
+        string id_edificio PK
+        string nombre_edificio
+        string ubicacion
     }
     DISPOSITIVOS {
-        string id_dispositivo PK "🔑 Identificador del dispositivo"
-        string id_edificio FK "🔗 Edificio al que pertenece"
-        string tipo_dispositivo "🏷️ Tipo de dispositivo"
+        string id_dispositivo PK
+        string id_edificio FK
+        string tipo_dispositivo
     }
     METRICAS {
-        string id_metrica PK "🔑 Identificador de la métrica"
-        string nombre_metrica "📊 Nombre de la métrica"
-        string unidad_referencia "🏷️ Unidad de referencia"
+        string id_metrica PK
+        string nombre_metrica
+        string unidad_referencia
     }
     MEDICIONES_HISTORICAS {
-        int id_medicion PK "🔑 Identificador de la medición"
-        string id_dispositivo FK "🔗 Dispositivo que mide"
-        string id_metrica FK "🔗 Métrica medida"
-        timestamp fecha_hora "⏰ Fecha de la medición"
-        double valor "📊 Valor medido"
-        string unidad "🏷️ Unidad del valor"
+        int id_medicion PK
+        string id_dispositivo FK
+        string id_metrica FK
+        timestamp fecha_hora
+        double valor
+        string unidad
     }
     CONSUMOS_ENERGIA {
-        string id_registro PK "🔑 Identificador del registro"
-        string id_edificio FK "🔗 Edificio consumidor"
-        timestamp fecha_hora "⏰ Fecha del consumo"
-        double consumo_kwh "⚡ Consumo en kWh"
-        double coste_eur "💰 Coste en euros"
+        string id_registro PK
+        string id_edificio FK
+        timestamp fecha_hora
+        double consumo_kwh
+        double coste_eur
     }
     INCIDENCIAS {
-        string id_incidencia PK "🔑 Identificador de la incidencia"
-        string id_dispositivo FK "🔗 Dispositivo afectado"
-        timestamp fecha_hora "⏰ Fecha de la incidencia"
-        string tipo_incidencia "⚠️ Tipo de incidencia"
-        string gravedad "⚠️ Nivel de gravedad"
+        string id_incidencia PK
+        string id_dispositivo FK
+        timestamp fecha_hora
+        string tipo_incidencia
+        string gravedad
     }
     TELEMETRIA {
-        string id_evento PK "🔑 Identificador del evento"
-        string id_dispositivo FK "🔗 Dispositivo que emite"
-        string metrica "📊 Métrica del evento"
-        double valor "📊 Valor del evento"
-        string unidad "🏷️ Unidad del valor"
-        timestamp fecha_hora "⏰ Fecha del evento"
+        string id_evento PK
+        string id_dispositivo FK
+        string id_metrica FK
+        timestamp fecha_hora
+        double valor
+        string unidad
     }
 ```
 
-![Diagrama entidad-relación de referencia](docs/ultimate_clean.jpg)
+![Diagrama entidad-relación del modelo Silver](docs/mvp-silver.jpeg)
+
+> `dt` no se muestra en este modelo lógico porque es una columna de partición física de Hive.
+> La imagen representa el modelo lógico; las particiones físicas se documentan en el DDL de Hive.
 
 ## Enlaces del proyecto
 
