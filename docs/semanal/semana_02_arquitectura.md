@@ -114,4 +114,3 @@ significaba por sí solo que hubiera datos cargados.
 - La ejecución del notebook `00` dejó preparada la estructura HDFS y los permisos del grupo
   `iabd`. La ejecución del notebook `01` registró las 15 tablas; en la fecha del ODT, la ingesta y
   las transformaciones todavía figuraban pendientes.
-
