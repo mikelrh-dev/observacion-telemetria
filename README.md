@@ -40,13 +40,15 @@ documentamos cualquier excepción que requiera una fuente concreta.
 - **Conservación de originales:** mantenemos en HDFS los datos de origen sin sobrescribirlos
   durante el procesamiento.
 
-## Estructura
+## Estructura del repositorio
 
-- notebooks/zeppelin/ = notas exportadas de Zeppelin, ejecutadas en el clúster Hadoop.
-  Importar los archivos `.zpln` en Zeppelin; revisar y limpiar resultados antes de volver a exportar.
-- src/ = lógica reutilizable si se extrae de los notebooks; Spark no se ejecuta localmente.
-- dags/ = Airflow; sql/ = DDL/HQL de Hive; configs/ = umbrales y tablas de equivalencias de métricas.
-- docs/ = memoria acumulativa, arquitectura y evidencias de cada hito.
+El código de procesamiento se ejecuta en Zeppelin sobre el clúster del instituto; no se ejecuta
+Spark localmente. Los notebooks `.zpln` se importan en Zeppelin para ejecutarlos y se exportan al
+repositorio para conservar su versión.
+
+- `notebooks/zeppelin/`: notebooks de Zeppelin.
+- `docs/`: documentación, memoria y ejemplos de las fuentes.
+- `dags/`: espacio reservado para la futura orquestación con Airflow.
 
 ### Crear la estructura del proyecto en HDFS
 
@@ -71,18 +73,47 @@ como JSON Lines; se investigará Parquet como alternativa. El DDL actual refleja
 Silver y mantiene Parquet para Quarantine. Al
 eliminar el registro externo en Hive, los archivos permanecen en HDFS.
 
+## Arquitectura
+
+La raíz HDFS del proyecto es `/user/iabd-user7/observatorio-telemetria/`. El notebook
+`00-Crear_estructura_HDFS.zpln` prepara las carpetas y los permisos del grupo `iabd`; el notebook
+`01-Crear_base_y_tablas_por_capa.zpln` registra la base Hive y las tablas externas.
+
+```text
+/user/iabd-user7/observatorio-telemetria/
+├── bronze/
+│   ├── postgresql/
+│   ├── csv/
+│   ├── json/
+│   └── kafka/
+├── silver/
+│   ├── edificios/
+│   ├── dispositivos/
+│   ├── metricas/
+│   ├── mediciones_historicas/
+│   ├── consumos_energia/
+│   ├── incidencias/
+│   └── telemetria/
+├── gold/
+├── quarantine/
+│   ├── postgresql/
+│   ├── csv/
+│   ├── json/
+│   └── kafka/
+├── checkpoints/
+│   ├── bronze_csv_consumos/
+│   ├── bronze_json_incidencias/
+│   └── bronze_kafka_telemetria/
+└── hive/
+    └── grupo3_observacion_telemetria.db/
+```
+
+Cada consulta de Structured Streaming utiliza su propia ruta bajo `checkpoints/`, con el prefijo
+`bronze_`, para guardar el progreso. Los checkpoints no contienen los datos de Bronze. El contrato
+común está en
+[`docs/seguimiento/contrato_ingesta_bronze_readstream.md`](docs/seguimiento/contrato_ingesta_bronze_readstream.md).
+
 ## Diseño del Data Lake
-
-El diseño separa la conservación de los datos recibidos, su validación y normalización, y su
-explotación analítica. **El registro de tablas y la creación de directorios están implementados;
-el diseño de transformaciones Silver está planteado, pero su ingesta y ejecución están pendientes.**
-Gold es una fase futura que todavía no se ha diseñado.
-
-| Capa | Propósito y tratamiento | Formato y ubicación prevista | Estado |
-| --- | --- | --- | --- |
-| **Bronze** | Conservar el contenido de cada origen sin normalizarlo, para poder recuperar el dato recibido. | Ubicaciones previstas: `bronze/postgresql`, `bronze/csv`, `bronze/json` y `bronze/kafka`, bajo `/user/iabd-user7/observatorio-telemetria/`. CSV conserva CSV; incidencias, API REST y Kafka se almacenan como JSON, con Kafka en JSON Lines (un evento por línea). | Hay cuatro tablas externas registradas; aún no se ha implementado la carga. |
-| **Silver** | Validar calidad e integridad, normalizar nombres, tipos y fechas, y relacionar las fuentes mediante identificadores comunes. Los registros no válidos se separan en cuarentena. | El diseño contempla las siete entidades del modelo lógico. El formato inicial es JSON Lines, con `dt` como partición de las tablas de eventos. Se investigará y probará Parquet como alternativa. | Hay siete tablas externas registradas y cuatro tablas de cuarentena; el diseño de transformación está planteado, pero faltan ingesta y ejecución. |
-| **Gold** | Fase futura de explotación analítica; su contenido se definirá más adelante. | Aún no se ha diseñado. | No hay tablas ni procesos Gold. |
 
 La ingesta prevista distingue la naturaleza de las fuentes: PostgreSQL mediante API REST se extraerá
 por lotes; los archivos CSV y JSON se procesarán conforme aparezcan en HDFS; Kafka se consumirá
@@ -91,6 +122,18 @@ se escribirá como una línea, sin envolver los eventos en un array. La estrateg
 extracción histórica e incremental, las frecuencias y la orquestación quedan pendientes de decisión
 e implementación.
 Airflow deberá automatizar y supervisar los procesos cuando se integre en la solución.
+
+El diseño separa la conservación de los datos recibidos, su validación y normalización, y su
+explotación analítica. **El registro de tablas y la creación de directorios están implementados;
+el diseño de transformaciones Silver está planteado, pero su ingesta y ejecución están pendientes.**
+Gold es una fase futura que todavía no se ha diseñado.
+
+| Capa | Propósito | Estado |
+| --- | --- | --- |
+| **Bronze** | Conservar el contenido de cada origen sin normalizarlo. | Hay cuatro tablas externas registradas; aún no se ha implementado la carga. |
+| **Silver** | Validar, normalizar y relacionar las siete entidades; separar en cuarentena los registros no válidos. | Hay siete tablas externas y cuatro de cuarentena; el diseño de transformación está planteado, pero su ingesta y ejecución están pendientes. |
+| **Gold** | Explotación analítica mediante agregaciones e indicadores. | Fase futura; aún no diseñada ni implementada. |
+| **Cuarentena** | Conservar registros rechazados y el motivo del rechazo. | Hay cuatro tablas externas registradas; falta implementar su carga. |
 
 ## Modelo de datos
 
@@ -102,7 +145,11 @@ no representan una conversión al esquema Silver.
 
 #### Ejemplos de datos de origen
 
-Los ejemplos muestran los campos y valores observados en cada fuente.
+En los archivos de origen, cada fila CSV y cada objeto JSON Lines ocupan una línea. Los objetos JSON
+se muestran aquí con saltos de línea e indentación para facilitar la lectura; esa presentación no
+representa el formato físico de los registros. En Bronze, los eventos Kafka se escribirán como un
+objeto JSON por línea. Los ejemplos de PostgreSQL ilustran los campos y valores de la respuesta, no
+su representación textual exacta.
 
 **PostgreSQL REST — edificios**
 
@@ -269,7 +316,7 @@ erDiagram
 ### Construcción y pruebas
 - [ ] **Semanas 3–10:** implementar y probar progresivamente las evidencias del reto.
   - **Horas previstas:** S3: 4 h · S4: 7 h · S5: 2 h · S6: 2 h · S7–S10: 7 h por semana.
-  - [ ] Documentar Hive y el catálogo de tablas.
+  - [x] Documentar Hive y el catálogo de tablas.
   - [ ] Ingerir las fuentes en Bronze y documentar el proceso.
   - [ ] Transformar, relacionar y validar los datos de Silver; gestionar los registros no válidos.
   - [ ] Diseñar Gold y calcular KPIs que combinen fuentes.
