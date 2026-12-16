@@ -3,7 +3,7 @@
     {
       "title": "Objetivo y configuración",
       "text": "%md\n# Ingesta de Kafka en Bronze\n\nEste notebook consume un único topic y conserva el contenido de `value` como texto, una línea por evento, en `bronze/kafka`. No parsea ni normaliza el JSON. Hive lo expondrá como `raw_record STRING` mediante la tabla externa `bronze_kafka`.\n\n- Broker: `hadoop-master1.tartangalh.eus:9092`\n- Topic: `ethazi_telemetria`\n- Salida: `/user/iabd-user7/observatorio-telemetria/bronze/kafka`\n- Checkpoint: `/user/iabd-user7/observatorio-telemetria/checkpoints/bronze_kafka_telemetria`\n\n**Prerequisitos:** haber ejecutado el notebook `00` para preparar directorios/permisos y tener disponible en el intérprete el conector Kafka compatible con Spark. El primer arranque usa `earliest` para comenzar por los offsets aún retenidos en Kafka; después, el checkpoint conserva el progreso. Si se quisiera empezar solo con eventos futuros, habría que acordar `latest` antes del primer arranque.\n\nEl sink `text` crea nuevos archivos de salida; no modifica ni elimina el topic ni sus mensajes. El contenido JSON de cada mensaje se conserva como texto, pero este ejemplo no guarda key, headers, topic, partition ni offset. Se asume que `value` no es nulo y contiene un evento serializado como JSON.",
-      "user": "iabd-user7",
+      "user": "anonymous",
       "dateUpdated": "2026-12-14T16:53:40+0000",
       "progress": 0,
       "config": {
@@ -25,17 +25,6 @@
         "params": {},
         "forms": {}
       },
-      "apps": [],
-      "runtimeInfos": {},
-      "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1797267154308_1003779308",
-      "id": "20261214-120000_0000000000",
-      "dateCreated": "2026-12-14T16:52:34+0000",
-      "status": "FINISHED",
-      "focus": true,
-      "$$hashKey": "object:1824",
-      "dateFinished": "2026-12-14T16:53:40+0000",
-      "dateStarted": "2026-12-14T16:53:40+0000",
       "results": {
         "code": "SUCCESS",
         "msg": [
@@ -44,12 +33,23 @@
             "data": "<h1>Ingesta de Kafka en Bronze</h1>\n<p>Este notebook consume un único topic y conserva el contenido de <code>value</code> como texto, una línea por evento, en <code>bronze/kafka</code>. No parsea ni normaliza el JSON. Hive lo expondrá como <code>raw_record STRING</code> mediante la tabla externa <code>bronze_kafka</code>.</p>\n<ul>\n<li>Broker: <code>hadoop-master1.tartangalh.eus:9092</code></li>\n<li>Topic: <code>ethazi_telemetria</code></li>\n<li>Salida: <code>/user/iabd-user7/observatorio-telemetria/bronze/kafka</code></li>\n<li>Checkpoint: <code>/user/iabd-user7/observatorio-telemetria/checkpoints/bronze_kafka_telemetria</code></li>\n</ul>\n<p><strong>Prerequisitos:</strong> haber ejecutado el notebook <code>00</code> para preparar directorios/permisos y tener disponible en el intérprete el conector Kafka compatible con Spark. El primer arranque usa <code>earliest</code> para comenzar por los offsets aún retenidos en Kafka; después, el checkpoint conserva el progreso. Si se quisiera empezar solo con eventos futuros, habría que acordar <code>latest</code> antes del primer arranque.</p>\n<p>El sink <code>text</code> crea nuevos archivos de salida; no modifica ni elimina el topic ni sus mensajes. El contenido JSON de cada mensaje se conserva como texto, pero este ejemplo no guarda key, headers, topic, partition ni offset. Se asume que <code>value</code> no es nulo y contiene un evento serializado como JSON.</p>\n"
           }
         ]
-      }
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797267154308_1003779308",
+      "id": "20261214-120000_0000000000",
+      "dateCreated": "2026-12-14T16:52:34+0000",
+      "dateStarted": "2026-12-14T16:53:40+0000",
+      "dateFinished": "2026-12-14T16:53:40+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:24632"
     },
     {
       "title": "Definir origen Kafka",
       "text": "import org.apache.spark.sql.functions.col\n\nval kafkaBootstrapServers = \"hadoop-master1.tartangalh.eus:9092\"\nval kafkaTopic = \"ethazi_telemetria\"\nval bronzeKafkaPath = \"/user/iabd-user7/observatorio-telemetria/bronze/kafka\"\nval kafkaCheckpointPath = \"/user/iabd-user7/observatorio-telemetria/checkpoints/bronze_kafka_telemetria\"\n\nval kafkaSource = spark.readStream\n  .format(\"kafka\")\n  .option(\"kafka.bootstrap.servers\", kafkaBootstrapServers)\n  .option(\"subscribe\", kafkaTopic)\n  .option(\"startingOffsets\", \"earliest\")\n  .load()\n\n// Kafka entrega value como bytes. Se convierte a String, sin parsear ni cambiar el JSON.\nval kafkaRawRecords = kafkaSource\n  .select(col(\"value\").cast(\"string\").as(\"value\"))\n\nkafkaRawRecords.printSchema()",
-      "user": "iabd-user7",
+      "user": "anonymous",
       "dateUpdated": "2026-12-14T16:54:15+0000",
       "progress": 0,
       "config": {
@@ -71,16 +71,6 @@
         "params": {},
         "forms": {}
       },
-      "apps": [],
-      "runtimeInfos": {},
-      "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1797267154308_338434799",
-      "id": "20261214-120001_0000000001",
-      "dateCreated": "2026-12-14T16:52:34+0000",
-      "status": "FINISHED",
-      "$$hashKey": "object:1825",
-      "dateFinished": "2026-12-14T16:54:17+0000",
-      "dateStarted": "2026-12-14T16:54:15+0000",
       "results": {
         "code": "SUCCESS",
         "msg": [
@@ -89,12 +79,22 @@
             "data": "root\n |-- value: string (nullable = true)\n\nimport org.apache.spark.sql.functions.col\n\u001b[1m\u001b[34mkafkaBootstrapServers\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = hadoop-master1.tartangalh.eus:9092\n\u001b[1m\u001b[34mkafkaTopic\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = ethazi_telemetria\n\u001b[1m\u001b[34mbronzeKafkaPath\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = /user/iabd-user7/observatorio-telemetria/bronze/kafka\n\u001b[1m\u001b[34mkafkaCheckpointPath\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = /user/iabd-user7/observatorio-telemetria/checkpoints/bronze_kafka_telemetria\n\u001b[1m\u001b[34mkafkaSource\u001b[0m: \u001b[1m\u001b[32morg.apache.spark.sql.DataFrame\u001b[0m = [key: binary, value: binary ... 5 more fields]\n\u001b[1m\u001b[34mkafkaRawRecords\u001b[0m: \u001b[1m\u001b[32morg.apache.spark.sql.DataFrame\u001b[0m = [value: string]\n"
           }
         ]
-      }
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797267154308_338434799",
+      "id": "20261214-120001_0000000001",
+      "dateCreated": "2026-12-14T16:52:34+0000",
+      "dateStarted": "2026-12-14T16:54:15+0000",
+      "dateFinished": "2026-12-14T16:54:17+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:24633"
     },
     {
       "title": "Iniciar escritura en Bronze",
       "text": "val bronzeKafkaQuery = kafkaRawRecords\n  .writeStream\n  .queryName(\"bronze_kafka_telemetria\")\n  .format(\"text\")\n  .outputMode(\"append\")\n  .option(\"path\", bronzeKafkaPath)\n  .option(\"checkpointLocation\", kafkaCheckpointPath)\n  .start()\n\nprintln(s\"Consulta iniciada: ${bronzeKafkaQuery.name}\")\nprintln(s\"Activa: ${bronzeKafkaQuery.isActive}\")",
-      "user": "iabd-user7",
+      "user": "anonymous",
       "dateUpdated": "2026-12-14T16:54:33+0000",
       "progress": 0,
       "config": {
@@ -116,16 +116,6 @@
         "params": {},
         "forms": {}
       },
-      "apps": [],
-      "runtimeInfos": {},
-      "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1797267154309_952502894",
-      "id": "20261214-120002_0000000002",
-      "dateCreated": "2026-12-14T16:52:34+0000",
-      "status": "FINISHED",
-      "$$hashKey": "object:1826",
-      "dateFinished": "2026-12-14T16:54:33+0000",
-      "dateStarted": "2026-12-14T16:54:33+0000",
       "results": {
         "code": "SUCCESS",
         "msg": [
@@ -134,12 +124,22 @@
             "data": "Consulta iniciada: bronze_kafka_telemetria\nActiva: true\n\u001b[1m\u001b[34mbronzeKafkaQuery\u001b[0m: \u001b[1m\u001b[32morg.apache.spark.sql.streaming.StreamingQuery\u001b[0m = org.apache.spark.sql.execution.streaming.StreamingQueryWrapper@48b4a695\n"
           }
         ]
-      }
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797267154309_952502894",
+      "id": "20261214-120002_0000000002",
+      "dateCreated": "2026-12-14T16:52:34+0000",
+      "dateStarted": "2026-12-14T16:54:33+0000",
+      "dateFinished": "2026-12-14T16:54:33+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:24634"
     },
     {
       "title": "Comprobar consulta activa",
       "text": "spark.streams.active.foreach { query =>\n  println(s\"nombre=${query.name}, activa=${query.isActive}, estado=${query.status}\")\n}",
-      "user": "iabd-user7",
+      "user": "anonymous",
       "dateUpdated": "2026-12-14T16:54:52+0000",
       "progress": 0,
       "config": {
@@ -161,16 +161,6 @@
         "params": {},
         "forms": {}
       },
-      "apps": [],
-      "runtimeInfos": {},
-      "progressUpdateIntervalMs": 500,
-      "jobName": "paragraph_1797267154309_1513554418",
-      "id": "20261214-120003_0000000003",
-      "dateCreated": "2026-12-14T16:52:34+0000",
-      "status": "FINISHED",
-      "$$hashKey": "object:1827",
-      "dateFinished": "2026-12-14T16:54:52+0000",
-      "dateStarted": "2026-12-14T16:54:52+0000",
       "results": {
         "code": "SUCCESS",
         "msg": [
@@ -179,12 +169,22 @@
             "data": "nombre=bronze_kafka_telemetria, activa=true, estado={\n  \"message\" : \"Waiting for next trigger\",\n  \"isDataAvailable\" : false,\n  \"isTriggerActive\" : true\n}\n"
           }
         ]
-      }
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797267154309_1513554418",
+      "id": "20261214-120003_0000000003",
+      "dateCreated": "2026-12-14T16:52:34+0000",
+      "dateStarted": "2026-12-14T16:54:52+0000",
+      "dateFinished": "2026-12-14T16:54:52+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:24635"
     },
     {
       "title": "Detener consulta",
       "text": "// Ejecutar solo cuando se quiera detener esta ingesta de forma controlada.\nspark.streams.active\n  .filter(_.name == \"bronze_kafka_telemetria\")\n  .foreach(_.stop())",
-      "user": "iabd-user7",
+      "user": "anonymous",
       "dateUpdated": "2026-12-14T16:57:19+0000",
       "progress": 0,
       "config": {
@@ -206,23 +206,25 @@
         "params": {},
         "forms": {}
       },
+      "results": {
+        "code": "SUCCESS",
+        "msg": []
+      },
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
       "jobName": "paragraph_1797267154309_1456740850",
       "id": "20261214-120004_0000000004",
       "dateCreated": "2026-12-14T16:52:34+0000",
-      "status": "FINISHED",
-      "$$hashKey": "object:1828",
-      "dateFinished": "2026-12-14T16:57:19+0000",
       "dateStarted": "2026-12-14T16:57:19+0000",
-      "results": {
-        "code": "SUCCESS",
-        "msg": []
-      }
+      "dateFinished": "2026-12-14T16:57:19+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:24636"
     },
     {
+      "text": "%spark.sql\n\nREFRESH TABLE grupo3_observacion_telemetria.bronze_kafka",
       "user": "iabd-user7",
+      "dateUpdated": "2026-12-14T18:03:02+0000",
       "progress": 0,
       "config": {
         "editorSetting": {
@@ -241,29 +243,26 @@
         "params": {},
         "forms": {}
       },
+      "results": {
+        "code": "SUCCESS",
+        "msg": []
+      },
       "apps": [],
       "runtimeInfos": {},
       "progressUpdateIntervalMs": 500,
       "jobName": "paragraph_1797271264792_178485468",
       "id": "paragraph_1797271264792_178485468",
       "dateCreated": "2026-12-14T18:01:04+0000",
-      "status": "FINISHED",
-      "focus": true,
-      "$$hashKey": "object:2423",
-      "text": "%spark.sql\n\nREFRESH TABLE grupo3_observacion_telemetria.bronze_kafka",
-      "dateUpdated": "2026-12-14T18:03:02+0000",
-      "dateFinished": "2026-12-14T18:03:04+0000",
       "dateStarted": "2026-12-14T18:03:02+0000",
-      "results": {
-        "code": "SUCCESS",
-        "msg": []
-      }
+      "dateFinished": "2026-12-14T18:03:04+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:24637"
     },
     {
       "text": "%spark.sql\nSELECT raw_record\nFROM grupo3_observacion_telemetria.bronze_kafka\nLIMIT 10",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-14T18:03:12+0000",
-      "progress": 0,
+      "dateUpdated": "2026-12-16T14:24:54+0000",
+      "progress": 25,
       "config": {
         "editorSetting": {
           "language": "sql",
@@ -282,7 +281,35 @@
               "optionOpen": false,
               "setting": {
                 "table": {
-                  "tableGridState": {},
+                  "tableGridState": {
+                    "columns": [
+                      {
+                        "name": "raw_record0",
+                        "visible": true,
+                        "width": "*",
+                        "sort": {
+                          "priority": 0,
+                          "direction": "desc"
+                        },
+                        "filters": [
+                          {}
+                        ],
+                        "pinned": ""
+                      }
+                    ],
+                    "scrollFocus": {},
+                    "selection": [],
+                    "grouping": {
+                      "grouping": [],
+                      "aggregations": [],
+                      "rowExpandedStates": {}
+                    },
+                    "treeView": {},
+                    "pagination": {
+                      "paginationCurrentPage": 1,
+                      "paginationPageSize": 250
+                    }
+                  },
                   "tableColumnTypeState": {
                     "names": {
                       "raw_record": "string"
@@ -309,6 +336,15 @@
         "params": {},
         "forms": {}
       },
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TABLE",
+            "data": "raw_record\n{\"event_id\": \"3fa862b6-9d56-45b9-af04-6e5be52483dc\", \"device_id\": \"S003\", \"metric\": \"M01\", \"value\": 23.23, \"unit\": \"°C\", \"timestamp\": \"2026-12-14T16:57:09.793690\"}\n{\"event_id\": \"2bd01725-7fbb-4811-9eba-9ba943f1cf70\", \"device_id\": \"S004\", \"metric\": \"M03\", \"value\": 37.32, \"unit\": \"%\", \"timestamp\": \"2026-12-14T16:57:09.793760\"}\n{\"event_id\": \"0a731348-3786-4881-ae02-cb7bf464008e\", \"device_id\": \"S002\", \"metric\": \"M02\", \"value\": 17.43, \"unit\": \"kWh\", \"timestamp\": \"2026-12-14T16:57:09.793585\"}\n{\"event_id\": \"5c63b86f-2127-4392-90f0-3796d3acf1e8\", \"device_id\": \"S003\", \"metric\": \"M01\", \"value\": 25.84, \"unit\": \"°C\", \"timestamp\": \"2026-12-14T16:56:09.733115\"}\n{\"event_id\": \"a2275226-7a03-451f-8a75-9259f1e16fd6\", \"device_id\": \"S003\", \"metric\": \"M01\", \"value\": 22.8, \"unit\": \"°C\", \"timestamp\": \"2026-12-02T15:15:01.368931\"}\n{\"event_id\": \"b339f4fc-f49d-48fe-9b6b-c59ef91c4ef8\", \"device_id\": \"S005\", \"metric\": \"M02\", \"value\": 11.24, \"unit\": \"kWh\", \"timestamp\": \"2026-12-02T15:15:01.369066\"}\n{\"event_id\": \"2d6b51a7-a46c-4672-9fef-04fdb98d36da\", \"device_id\": \"S003\", \"metric\": \"M01\", \"value\": 25.11, \"unit\": \"°C\", \"timestamp\": \"2026-12-02T15:16:01.421546\"}\n{\"event_id\": \"41ba90f0-a520-4b78-ade6-8a851f3360b8\", \"device_id\": \"S005\", \"metric\": \"M02\", \"value\": 17.66, \"unit\": \"kWh\", \"timestamp\": \"2026-12-02T15:16:01.421679\"}\n{\"event_id\": \"e86d88c1-bee7-47be-96e4-7556e08cc9be\", \"device_id\": \"S002\", \"metric\": \"M02\", \"value\": 17.08, \"unit\": \"kWh\", \"timestamp\": \"2026-12-02T15:17:01.482194\"}\n{\"event_id\": \"dfc03d2a-63e3-4c7b-9ef2-390782975071\", \"device_id\": \"S004\", \"metric\": \"M03\", \"value\": 61.77, \"unit\": \"%\", \"timestamp\": \"2026-12-02T15:17:01.482373\"}\n"
+          }
+        ]
+      },
       "apps": [],
       "runtimeInfos": {
         "jobUrl": {
@@ -319,11 +355,11 @@
           "values": [
             {
               "jobUrl": "http://hadoop-worker1.tartangalh.eus:34911/jobs/job?id=0",
-              "$$hashKey": "object:3155"
+              "$$hashKey": "object:25991"
             },
             {
               "jobUrl": "http://hadoop-worker1.tartangalh.eus:34911/jobs/job?id=1",
-              "$$hashKey": "object:3156"
+              "$$hashKey": "object:25992"
             }
           ],
           "interpreterSettingId": "spark"
@@ -333,26 +369,16 @@
       "jobName": "paragraph_1797271290517_1815373102",
       "id": "paragraph_1797271290517_1815373102",
       "dateCreated": "2026-12-14T18:01:30+0000",
-      "status": "FINISHED",
-      "focus": true,
-      "$$hashKey": "object:2501",
-      "dateFinished": "2026-12-14T18:03:12+0000",
       "dateStarted": "2026-12-14T18:03:06+0000",
-      "results": {
-        "code": "SUCCESS",
-        "msg": [
-          {
-            "type": "TABLE",
-            "data": "raw_record\n{\"event_id\": \"3fa862b6-9d56-45b9-af04-6e5be52483dc\", \"device_id\": \"S003\", \"metric\": \"M01\", \"value\": 23.23, \"unit\": \"°C\", \"timestamp\": \"2026-12-14T16:57:09.793690\"}\n{\"event_id\": \"2bd01725-7fbb-4811-9eba-9ba943f1cf70\", \"device_id\": \"S004\", \"metric\": \"M03\", \"value\": 37.32, \"unit\": \"%\", \"timestamp\": \"2026-12-14T16:57:09.793760\"}\n{\"event_id\": \"0a731348-3786-4881-ae02-cb7bf464008e\", \"device_id\": \"S002\", \"metric\": \"M02\", \"value\": 17.43, \"unit\": \"kWh\", \"timestamp\": \"2026-12-14T16:57:09.793585\"}\n{\"event_id\": \"5c63b86f-2127-4392-90f0-3796d3acf1e8\", \"device_id\": \"S003\", \"metric\": \"M01\", \"value\": 25.84, \"unit\": \"°C\", \"timestamp\": \"2026-12-14T16:56:09.733115\"}\n{\"event_id\": \"a2275226-7a03-451f-8a75-9259f1e16fd6\", \"device_id\": \"S003\", \"metric\": \"M01\", \"value\": 22.8, \"unit\": \"°C\", \"timestamp\": \"2026-12-02T15:15:01.368931\"}\n{\"event_id\": \"b339f4fc-f49d-48fe-9b6b-c59ef91c4ef8\", \"device_id\": \"S005\", \"metric\": \"M02\", \"value\": 11.24, \"unit\": \"kWh\", \"timestamp\": \"2026-12-02T15:15:01.369066\"}\n{\"event_id\": \"2d6b51a7-a46c-4672-9fef-04fdb98d36da\", \"device_id\": \"S003\", \"metric\": \"M01\", \"value\": 25.11, \"unit\": \"°C\", \"timestamp\": \"2026-12-02T15:16:01.421546\"}\n{\"event_id\": \"41ba90f0-a520-4b78-ade6-8a851f3360b8\", \"device_id\": \"S005\", \"metric\": \"M02\", \"value\": 17.66, \"unit\": \"kWh\", \"timestamp\": \"2026-12-02T15:16:01.421679\"}\n{\"event_id\": \"e86d88c1-bee7-47be-96e4-7556e08cc9be\", \"device_id\": \"S002\", \"metric\": \"M02\", \"value\": 17.08, \"unit\": \"kWh\", \"timestamp\": \"2026-12-02T15:17:01.482194\"}\n{\"event_id\": \"dfc03d2a-63e3-4c7b-9ef2-390782975071\", \"device_id\": \"S004\", \"metric\": \"M03\", \"value\": 61.77, \"unit\": \"%\", \"timestamp\": \"2026-12-02T15:17:01.482373\"}\n"
-          }
-        ]
-      }
+      "dateFinished": "2026-12-14T18:03:12+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:24638"
     },
     {
       "text": "%spark.sql\nSELECT COUNT(*)\nFROM grupo3_observacion_telemetria.bronze_kafka",
       "user": "iabd-user7",
       "dateUpdated": "2026-12-14T18:03:19+0000",
-      "progress": 0,
+      "progress": 94,
       "config": {
         "editorSetting": {
           "language": "sql",
@@ -398,6 +424,15 @@
         "params": {},
         "forms": {}
       },
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TABLE",
+            "data": "count(1)\n3851\n"
+          }
+        ]
+      },
       "apps": [],
       "runtimeInfos": {
         "jobUrl": {
@@ -408,7 +443,7 @@
           "values": [
             {
               "jobUrl": "http://hadoop-worker1.tartangalh.eus:34911/jobs/job?id=2",
-              "$$hashKey": "object:3570"
+              "$$hashKey": "object:25314"
             }
           ],
           "interpreterSettingId": "spark"
@@ -418,20 +453,10 @@
       "jobName": "paragraph_1797271370388_1285910481",
       "id": "paragraph_1797271370388_1285910481",
       "dateCreated": "2026-12-14T18:02:50+0000",
-      "status": "FINISHED",
-      "focus": true,
-      "$$hashKey": "object:2595",
-      "dateFinished": "2026-12-14T18:03:18+0000",
       "dateStarted": "2026-12-14T18:03:15+0000",
-      "results": {
-        "code": "SUCCESS",
-        "msg": [
-          {
-            "type": "TABLE",
-            "data": "count(1)\n3851\n"
-          }
-        ]
-      }
+      "dateFinished": "2026-12-14T18:03:18+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:24639"
     }
   ],
   "name": "02_ingesta_bronze_kafka",
