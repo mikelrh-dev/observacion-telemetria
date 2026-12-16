@@ -1,0 +1,519 @@
+﻿{
+  "paragraphs": [
+    {
+      "title": "Objetivo",
+      "text": "%md\n# Bronze JSON Incidencias grupo 3\n\nObjetivo: copiar las lineas JSON de incidencias a Bronze usando readStream en formato texto y writeStream en modo append, con checkpoint propio.\n.\n",
+      "user": "iabd-user15",
+      "dateUpdated": "2026-12-16T14:56:51+0000",
+      "progress": 0,
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "markdown",
+          "editOnDblClick": true,
+          "completionKey": "TAB",
+          "completionSupport": false
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/markdown",
+        "fontSize": 9,
+        "editorHide": true,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "HTML",
+            "data": "<h1>Bronze JSON Incidencias grupo 3</h1>\n<p>Objetivo: copiar las lineas JSON de incidencias a Bronze usando readStream en formato texto y writeStream en modo append, con checkpoint propio.\n<br  />.</p>\n"
+          }
+        ]
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797266497968_561411951",
+      "id": "20261214-120100_0000000000",
+      "dateCreated": "2026-12-14T16:41:37+0000",
+      "dateStarted": "2026-12-16T14:56:51+0000",
+      "dateFinished": "2026-12-16T14:56:51+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:1749"
+    },
+    {
+      "title": "Rutas y funcion comun",
+      "text": "%spark\nimport org.apache.spark.sql.DataFrame\nimport org.apache.spark.sql.functions.col\nimport org.apache.spark.sql.streaming.StreamingQuery\n\nval lakeRoot = \"/user/iabd-user7/observatorio-telemetria\"\nval rutaOrigen = \"/ethazi/fuentes/grupo3/json\"\nval rutaBronze = s\"$lakeRoot/bronze/json\"\nval rutaCheckpoint = s\"$lakeRoot/checkpoints/bronze_json_incidencias\"\n\n// Funcion comun del contrato: escribe el DataFrame en Bronze como texto, en modo append.\ndef startBronzeTextQuery(\n    queryName: String,\n    source: DataFrame,\n    outputPath: String,\n    checkpointPath: String\n): StreamingQuery = {\n  source\n    .select(col(\"value\").cast(\"string\").as(\"value\"))\n    .writeStream\n    .queryName(queryName)\n    .format(\"text\")\n    .outputMode(\"append\")\n    .option(\"path\", outputPath)\n    .option(\"checkpointLocation\", checkpointPath)\n    .start()\n}\n",
+      "user": "iabd-user15",
+      "dateUpdated": "2026-12-16T14:56:51+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "scala",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "import org.apache.spark.sql.DataFrame\nimport org.apache.spark.sql.functions.col\nimport org.apache.spark.sql.streaming.StreamingQuery\n\u001b[1m\u001b[34mlakeRoot\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = /user/iabd-user7/observatorio-telemetria\n\u001b[1m\u001b[34mrutaOrigen\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = /ethazi/fuentes/grupo3/json\n\u001b[1m\u001b[34mrutaBronze\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = /user/iabd-user7/observatorio-telemetria/bronze/json\n\u001b[1m\u001b[34mrutaCheckpoint\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = /user/iabd-user7/observatorio-telemetria/checkpoints/bronze_json_incidencias\n\u001b[1m\u001b[34mstartBronzeTextQuery\u001b[0m: \u001b[1m\u001b[32m(queryName: String, source: org.apache.spark.sql.DataFrame, outputPath: String, checkpointPath: String)org.apache.spark.sql.streaming.StreamingQuery\u001b[0m\n"
+          }
+        ]
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797266497968_1780149371",
+      "id": "20261214-120100_0000000001",
+      "dateCreated": "2026-12-14T16:41:37+0000",
+      "dateStarted": "2026-12-16T14:56:51+0000",
+      "dateFinished": "2026-12-16T14:56:52+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:1750"
+    },
+    {
+      "title": "Leer en streaming y escribir Bronze",
+      "text": "%spark\nval jsonLines = spark.readStream\n  .format(\"text\")\n  .load(rutaOrigen)\n\nval bronzeJsonQuery = startBronzeTextQuery(\n  \"bronze_json_incidencias\",\n  jsonLines,\n  rutaBronze,\n  rutaCheckpoint\n)\n\nbronzeJsonQuery.processAllAvailable()\nprintln(\"Ingesta JSON terminada\")\n",
+      "user": "iabd-user15",
+      "dateUpdated": "2026-12-16T14:56:52+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "scala",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "Ingesta JSON terminada\n\u001b[1m\u001b[34mjsonLines\u001b[0m: \u001b[1m\u001b[32morg.apache.spark.sql.DataFrame\u001b[0m = [value: string]\n\u001b[1m\u001b[34mbronzeJsonQuery\u001b[0m: \u001b[1m\u001b[32morg.apache.spark.sql.streaming.StreamingQuery\u001b[0m = org.apache.spark.sql.execution.streaming.StreamingQueryWrapper@7e988c4c\n"
+          }
+        ]
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797266497968_1881588075",
+      "id": "20261214-120100_0000000002",
+      "dateCreated": "2026-12-14T16:41:37+0000",
+      "dateStarted": "2026-12-16T14:56:52+0000",
+      "dateFinished": "2026-12-16T14:56:58+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:1751"
+    },
+    {
+      "title": "Contar lineas",
+      "text": "%spark\n// Verificacion en batch: contar lineas en origen y en Bronze.\nval totalOrigen = spark.read.text(rutaOrigen).count()\nval totalBronceEnTexto = spark.read.text(rutaBronze).count()\nprintln(s\"Lineas en origen (grupo3): $totalOrigen\")\nprintln(s\"Lineas en Bronze (texto): $totalBronceEnTexto\")\n",
+      "user": "iabd-user15",
+      "dateUpdated": "2026-12-16T14:56:58+0000",
+      "progress": 100,
+      "config": {
+        "editorSetting": {
+          "language": "scala",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "Lineas en origen (grupo3): 965\nLineas en Bronze (texto): 965\n\u001b[1m\u001b[34mtotalOrigen\u001b[0m: \u001b[1m\u001b[32mLong\u001b[0m = 965\n\u001b[1m\u001b[34mtotalBronceEnTexto\u001b[0m: \u001b[1m\u001b[32mLong\u001b[0m = 965\n"
+          }
+        ]
+      },
+      "apps": [],
+      "runtimeInfos": {
+        "jobUrl": {
+          "propertyName": "jobUrl",
+          "label": "SPARK JOB",
+          "tooltip": "View in Spark web UI",
+          "group": "spark",
+          "values": [
+            {
+              "jobUrl": "http://hadoop-worker3.tartangalh.eus:33935/jobs/job?id=2",
+              "$$hashKey": "object:7266"
+            },
+            {
+              "jobUrl": "http://hadoop-worker3.tartangalh.eus:33935/jobs/job?id=3",
+              "$$hashKey": "object:7267"
+            }
+          ],
+          "interpreterSettingId": "spark"
+        }
+      },
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797266497968_725866472",
+      "id": "20261214-120100_0000000003",
+      "dateCreated": "2026-12-14T16:41:37+0000",
+      "dateStarted": "2026-12-16T14:56:58+0000",
+      "dateFinished": "2026-12-16T14:57:00+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:1752"
+    },
+    {
+      "title": "Comparar con Bronze",
+      "text": "%spark\n// Primera fila y primera columna del count sobre la tabla Hive.\nval totalBronze = spark.sql(\n  \"SELECT count(*) FROM grupo3_observacion_telemetria.bronze_json\"\n).first().getLong(0)\n\nprintln(s\"Bronze: $totalBronze | Origen: $totalOrigen\")\n",
+      "user": "iabd-user15",
+      "dateUpdated": "2026-12-16T14:57:00+0000",
+      "progress": 85,
+      "config": {
+        "editorSetting": {
+          "language": "scala",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "Bronze: 965 | Origen: 965\n\u001b[1m\u001b[34mtotalBronze\u001b[0m: \u001b[1m\u001b[32mLong\u001b[0m = 965\n"
+          }
+        ]
+      },
+      "apps": [],
+      "runtimeInfos": {
+        "jobUrl": {
+          "propertyName": "jobUrl",
+          "label": "SPARK JOB",
+          "tooltip": "View in Spark web UI",
+          "group": "spark",
+          "values": [
+            {
+              "jobUrl": "http://hadoop-worker3.tartangalh.eus:33935/jobs/job?id=4",
+              "$$hashKey": "object:7306"
+            }
+          ],
+          "interpreterSettingId": "spark"
+        }
+      },
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797266497968_1869473934",
+      "id": "20261214-120100_0000000004",
+      "dateCreated": "2026-12-14T16:41:37+0000",
+      "dateStarted": "2026-12-16T14:57:00+0000",
+      "dateFinished": "2026-12-16T14:57:02+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:1753"
+    },
+    {
+      "text": "%spark.sql\nSHOW TABLES IN grupo3_observacion_telemetria LIKE 'bronze_json';\n\nDESCRIBE FORMATTED grupo3_observacion_telemetria.bronze_json;\n\nSELECT COUNT(*) AS total\nFROM grupo3_observacion_telemetria.bronze_json;\n\n\nSELECT raw_record\nFROM grupo3_observacion_telemetria.bronze_json\nLIMIT 5;",
+      "user": "iabd-user15",
+      "dateUpdated": "2026-12-16T14:57:04+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {
+          "0": {
+            "graph": {
+              "mode": "table",
+              "height": 300,
+              "optionOpen": false,
+              "setting": {
+                "table": {
+                  "tableGridState": {},
+                  "tableColumnTypeState": {
+                    "names": {
+                      "database": "string",
+                      "tableName": "string",
+                      "isTemporary": "string"
+                    },
+                    "updated": false
+                  },
+                  "tableOptionSpecHash": "[{\"name\":\"useFilter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable filter for columns\"},{\"name\":\"showPagination\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable pagination for better navigation\"},{\"name\":\"showAggregationFooter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable a footer for displaying aggregated values\"}]",
+                  "tableOptionValue": {
+                    "useFilter": false,
+                    "showPagination": false,
+                    "showAggregationFooter": false
+                  },
+                  "updated": false,
+                  "initialized": false
+                }
+              },
+              "commonSetting": {}
+            }
+          },
+          "1": {
+            "graph": {
+              "mode": "table",
+              "height": 300,
+              "optionOpen": false,
+              "setting": {
+                "table": {
+                  "tableGridState": {},
+                  "tableColumnTypeState": {
+                    "names": {
+                      "col_name": "string",
+                      "data_type": "string",
+                      "comment": "string"
+                    },
+                    "updated": false
+                  },
+                  "tableOptionSpecHash": "[{\"name\":\"useFilter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable filter for columns\"},{\"name\":\"showPagination\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable pagination for better navigation\"},{\"name\":\"showAggregationFooter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable a footer for displaying aggregated values\"}]",
+                  "tableOptionValue": {
+                    "useFilter": false,
+                    "showPagination": false,
+                    "showAggregationFooter": false
+                  },
+                  "updated": false,
+                  "initialized": false
+                }
+              },
+              "commonSetting": {}
+            }
+          },
+          "2": {
+            "graph": {
+              "mode": "table",
+              "height": 300,
+              "optionOpen": false,
+              "setting": {
+                "table": {
+                  "tableGridState": {},
+                  "tableColumnTypeState": {
+                    "names": {
+                      "total": "string"
+                    },
+                    "updated": false
+                  },
+                  "tableOptionSpecHash": "[{\"name\":\"useFilter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable filter for columns\"},{\"name\":\"showPagination\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable pagination for better navigation\"},{\"name\":\"showAggregationFooter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable a footer for displaying aggregated values\"}]",
+                  "tableOptionValue": {
+                    "useFilter": false,
+                    "showPagination": false,
+                    "showAggregationFooter": false
+                  },
+                  "updated": false,
+                  "initialized": false
+                }
+              },
+              "commonSetting": {}
+            }
+          },
+          "3": {
+            "graph": {
+              "mode": "table",
+              "height": 300,
+              "optionOpen": false,
+              "setting": {
+                "table": {
+                  "tableGridState": {},
+                  "tableColumnTypeState": {
+                    "names": {
+                      "raw_record": "string"
+                    },
+                    "updated": false
+                  },
+                  "tableOptionSpecHash": "[{\"name\":\"useFilter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable filter for columns\"},{\"name\":\"showPagination\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable pagination for better navigation\"},{\"name\":\"showAggregationFooter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable a footer for displaying aggregated values\"}]",
+                  "tableOptionValue": {
+                    "useFilter": false,
+                    "showPagination": false,
+                    "showAggregationFooter": false
+                  },
+                  "updated": false,
+                  "initialized": false
+                }
+              },
+              "commonSetting": {}
+            }
+          },
+          "4": {
+            "graph": {
+              "mode": "table",
+              "height": 300,
+              "optionOpen": false,
+              "setting": {
+                "table": {
+                  "tableGridState": {},
+                  "tableColumnTypeState": {
+                    "names": {
+                      "total": "string"
+                    },
+                    "updated": false
+                  },
+                  "tableOptionSpecHash": "[{\"name\":\"useFilter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable filter for columns\"},{\"name\":\"showPagination\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable pagination for better navigation\"},{\"name\":\"showAggregationFooter\",\"valueType\":\"boolean\",\"defaultValue\":false,\"widget\":\"checkbox\",\"description\":\"Enable a footer for displaying aggregated values\"}]",
+                  "tableOptionValue": {
+                    "useFilter": false,
+                    "showPagination": false,
+                    "showAggregationFooter": false
+                  },
+                  "updated": false,
+                  "initialized": false
+                }
+              },
+              "commonSetting": {}
+            }
+          }
+        },
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {
+        "jobUrl": {
+          "propertyName": "jobUrl",
+          "label": "SPARK JOB",
+          "tooltip": "View in Spark web UI",
+          "group": "spark",
+          "values": [
+            {
+              "jobUrl": "http://hadoop-worker3.tartangalh.eus:33935/jobs/job?id=5",
+              "$$hashKey": "object:10009"
+            },
+            {
+              "jobUrl": "http://hadoop-worker3.tartangalh.eus:33935/jobs/job?id=6",
+              "$$hashKey": "object:10010"
+            }
+          ],
+          "interpreterSettingId": "spark"
+        }
+      },
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797431023554_407967945",
+      "id": "paragraph_1797431023554_407967945",
+      "dateCreated": "2026-12-16T14:23:43+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:2195",
+      "dateFinished": "2026-12-16T14:57:03+0000",
+      "dateStarted": "2026-12-16T14:57:02+0000",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TABLE",
+            "data": "database\ttableName\tisTemporary\ngrupo3_observacion_telemetria\tbronze_json\tfalse\n"
+          },
+          {
+            "type": "TABLE",
+            "data": "col_name\tdata_type\tcomment\nraw_record\tstring\tnull\n\t\t\n# Detailed Table Information\t\t\nDatabase\tgrupo3_observacion_telemetria\t\nTable\tbronze_json\t\nOwner\tiabd-user7\t\nCreated Time\tFri Dec 11 15:01:06 UTC 2026\t\nLast Access\tUNKNOWN\t\nCreated By\tSpark 3.1.2\t\nType\tEXTERNAL\t\nProvider\thive\t\nTable Properties\t[bucketing_version=2, transient_lastDdlTime=1797001266]\t\nLocation\thdfs://hadoop-master1.tartangalh.eus:8020/user/iabd-user7/observatorio-telemetria/bronze/json\t\nSerde Library\torg.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe\t\nInputFormat\torg.apache.hadoop.mapred.TextInputFormat\t\nOutputFormat\torg.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat\t\nStorage Properties\t[serialization.format=1]\t\nPartition Provider\tCatalog\t\n"
+          },
+          {
+            "type": "TABLE",
+            "data": "total\n965\n"
+          },
+          {
+            "type": "TABLE",
+            "data": "raw_record\n{\"id_incidencia\": \"2c1b0d48-ed0f-486d-81ad-578a9845695c\", \"id_dispositivo\": \"S002\", \"fecha\": \"2026-12-09T16:20:19.763079\", \"tipo\": \"temperatura_alta\", \"gravedad\": \"media\"}\n{\"id_incidencia\": \"f1a379a4-8035-4bc5-a6a3-6c1ac4d6f07a\", \"id_dispositivo\": \"S005\", \"fecha\": \"2026-12-09T16:20:19.763167\", \"tipo\": \"temperatura_alta\", \"gravedad\": \"baja\"}\n{\"id_incidencia\": \"9849fb6c-66b2-4a74-87e5-48ec35dcf0fd\", \"id_dispositivo\": \"S002\", \"fecha\": \"2026-12-09T16:20:19.763210\", \"tipo\": \"consumo_anomalo\", \"gravedad\": \"media\"}\n{\"id_incidencia\": \"6f88f75d-6444-41e3-a454-89656ca0e721\", \"id_dispositivo\": \"S002\", \"fecha\": \"2026-12-09T16:20:19.763245\", \"tipo\": \"consumo_anomalo\", \"gravedad\": \"media\"}\n{\"id_incidencia\": \"ee7514fb-f29b-4f92-a69f-5b745b5cb997\", \"id_dispositivo\": \"S003\", \"fecha\": \"2026-12-09T16:20:19.763272\", \"tipo\": \"consumo_anomalo\", \"gravedad\": \"media\"}\n"
+          }
+        ]
+      }
+    },
+    {
+      "text": "%spark.sql\n",
+      "user": "iabd-user15",
+      "dateUpdated": "2026-12-16T14:57:03+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "sql",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/sql",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797431250228_383634413",
+      "id": "paragraph_1797431250228_383634413",
+      "dateCreated": "2026-12-16T14:27:30+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:4782",
+      "dateFinished": "2026-12-16T14:57:03+0000",
+      "dateStarted": "2026-12-16T14:57:03+0000",
+      "results": {
+        "code": "SUCCESS",
+        "msg": []
+      }
+    }
+  ],
+  "name": "02_ingesta_bronze_json",
+  "id": "2NAUQ4RCW",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.10.0",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZeppelinNotebookCronEnable": false,
+    "looknfeel": "default",
+    "personalizedMode": "false"
+  },
+  "info": {},
+  "path": "/02_ingesta_bronze_json"
+}
