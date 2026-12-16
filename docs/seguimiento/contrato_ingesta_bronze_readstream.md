@@ -5,6 +5,8 @@ El notebook `00-Crear_estructura_HDFS.zpln` prepara previamente en HDFS los dire
 y sus checkpoints; los notebooks de ingesta se crean después usando esas rutas. La ingesta Kafka
 ya cuenta con el notebook `02_ingesta_bronze_kafka.zpln`; los patrones de CSV y JSON descritos aquí
 sirven de guía para sus respectivos notebooks, y la extracción PostgreSQL mantiene su proceso propio.
+Los cuatro conjuntos de datos de la API —edificios, dispositivos, métricas y mediciones históricas—
+se guardan por separado bajo `bronze/postgresql/` y tienen tablas Hive independientes.
 
 ## Organización por origen
 
@@ -13,7 +15,7 @@ independiente para su origen:
 
 | Responsable/origen | Notebook | Patrón |
 |---|---|---|
-| PostgreSQL mediante API REST | `02_ingesta_bronze_postgresql.zpln` | Extracción propia de la API; puede ser batch. |
+| PostgreSQL mediante API REST | `02_ingesta_bronze_postgresql.zpln` | Extracción propia de la API; puede ser batch. Escribe por separado edificios, dispositivos, métricas y mediciones históricas. |
 | CSV en HDFS | `02_ingesta_bronze_csv.zpln` | `readStream` de ficheros. |
 | JSON Lines en HDFS | `02_ingesta_bronze_json.zpln` | `readStream` de ficheros. |
 | Kafka | `02_ingesta_bronze_kafka.zpln` | `readStream` del topic; notebook creado y ejecutado. |
@@ -142,8 +144,40 @@ val bronzeKafkaQuery = startBronzeTextQuery(
 ```
 
 El notebook API REST de PostgreSQL no usa esta función salvo que su mecanismo concreto produzca un
-DataFrame de streaming compatible. No se fuerza ese diseño: debe conservar su extracción propia y
-acordar cómo persiste los registros JSON en Bronze.
+DataFrame de streaming compatible. No se fuerza ese diseño: conserva su extracción propia y escribe
+cada conjunto de datos como JSON Lines en su carpeta Bronze correspondiente:
+`bronze/postgresql/edificios`, `bronze/postgresql/dispositivos`,
+`bronze/postgresql/metricas` y `bronze/postgresql/mediciones_historicas`.
+
+## Comprobar la lectura de Bronze desde Hive
+
+Después de que la ingesta haya escrito datos, cada notebook puede comprobar con `%spark.sql` que
+la tabla externa Hive correspondiente permite leerlos. Primero se refresca la tabla; después se
+muestran algunos registros y se cuenta el total disponible. En el ejemplo Kafka:
+
+```sql
+%spark.sql
+REFRESH TABLE grupo3_observacion_telemetria.bronze_kafka
+```
+
+```sql
+%spark.sql
+SELECT raw_record
+FROM grupo3_observacion_telemetria.bronze_kafka
+LIMIT 10
+```
+
+```sql
+%spark.sql
+SELECT COUNT(*)
+FROM grupo3_observacion_telemetria.bronze_kafka
+```
+
+En cada notebook se sustituye `bronze_kafka` por la tabla de su origen: `bronze_csv` o
+`bronze_json`. Para PostgreSQL se comprueba cada tabla por separado:
+`bronze_postgresql_edificios`, `bronze_postgresql_dispositivos`,
+`bronze_postgresql_metricas` y `bronze_postgresql_mediciones_historicas`. La consulta de muestra
+permite inspeccionar el contenido y el recuento confirma cuántas filas puede leer Hive en ese momento.
 
 ## Contrato común propuesto
 
@@ -153,8 +187,9 @@ acordar cómo persiste los registros JSON en Bronze.
   formato de salida `text` y modo `append`.
 - **Bronze sin transformación:** no agregar, renombrar campos, filtrar por reglas de negocio ni
   convertir unidades en esta capa.
-- **Rutas separadas:** destinos `bronze/csv`, `bronze/json` y `bronze/kafka`. No leer desde una ruta
-  Bronze como entrada de la propia consulta.
+- **Rutas separadas:** destinos `bronze/csv`, `bronze/json` y `bronze/kafka`; PostgreSQL usa una
+  subcarpeta por conjunto bajo `bronze/postgresql/`. No leer desde una ruta Bronze como entrada de
+  la propia consulta.
 - **Checkpoint independiente:** una ruta HDFS estable por consulta, bajo `checkpoints/`. No compartir
   rutas entre consultas ni borrarlas para reiniciar una consulta normal. Si un origen se divide en
   varias consultas, cada consulta tendrá su checkpoint.
@@ -163,8 +198,8 @@ acordar cómo persiste los registros JSON en Bronze.
   para el lector. La cabecera CSV también se conservará como línea para interpretarla después.
 - **Kafka:** el ejemplo conserva el `value` JSON del mensaje. No conserva key, headers, topic,
   partition ni offset; el equipo debe decidir si requiere esa trazabilidad.
-- **PostgreSQL REST:** su proceso y frecuencia se definirán en su notebook; no se debe etiquetar
-  automáticamente como streaming.
+- **PostgreSQL REST:** extrae por separado edificios, dispositivos, métricas y mediciones históricas.
+  Su proceso y frecuencia se definen en su notebook; no se debe etiquetar automáticamente como streaming.
 
 La meta aquí es conservar el **contenido de los registros**, no mantener los mismos objetos de
 archivo ni copiarlos byte a byte. Spark escribirá nuevos archivos de salida (normalmente ficheros
