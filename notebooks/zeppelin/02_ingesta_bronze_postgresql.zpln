@@ -1,0 +1,289 @@
+{
+  "paragraphs": [
+    {
+      "text": "%python\nimport requests\n\nurl = \"http://127.0.0.1:3000/sensores\"\n\nrespuesta = requests.get(url, timeout=5)\nprint(respuesta.status_code)\nprint(respuesta.json())",
+      "user": "iabd-user4",
+      "dateUpdated": "2026-12-16T15:33:27+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/python",
+        "fontSize": 9,
+        "editorHide": false,
+        "results": {
+          "0": {
+            "graph": {
+              "mode": "table",
+              "height": 115.75,
+              "optionOpen": false
+            }
+          }
+        },
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797433170920_39286790",
+      "id": "paragraph_1795085406656_1011753914",
+      "dateCreated": "2026-12-16T14:59:30+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:168",
+      "dateFinished": "2026-12-16T15:33:27+0000",
+      "dateStarted": "2026-12-16T15:33:27+0000",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "200\n[{u'temperatura': 21.5, u'consumo_kwh': 12.8, u'fecha': u'2026-11-19T10:23:38.304311', u'edificio': u'Edificio_A', u'sensor': u'S001', u'id': 1}, {u'temperatura': 23.1, u'consumo_kwh': 15.2, u'fecha': u'2026-11-19T10:23:38.304311', u'edificio': u'Edificio_A', u'sensor': u'S002', u'id': 2}, {u'temperatura': 19.8, u'consumo_kwh': 10.5, u'fecha': u'2026-11-19T10:23:38.304311', u'edificio': u'Edificio_B', u'sensor': u'S003', u'id': 3}, {u'temperatura': 25.3, u'consumo_kwh': 18.7, u'fecha': u'2026-11-19T10:23:38.304311', u'edificio': u'Edificio_B', u'sensor': u'S004', u'id': 4}]\n"
+          }
+        ]
+      }
+    },
+    {
+      "text": "%python\nimport requests\n\nbase_url = \"http://127.0.0.1:3000\"\n\nfor tabla in [\"edificios\", \"dispositivos\", \"metricas\", \"mediciones\"]:\n    respuesta = requests.get(base_url + \"/\" + tabla, timeout=10)\n    respuesta.raise_for_status()\n\n    print(\"\\n---\" + tabla.upper() + \"---\")\n    for registro in respuesta.json():\n        print(registro)",
+      "user": "iabd-user4",
+      "dateUpdated": "2026-12-16T15:33:28+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/python",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797433170920_1465286562",
+      "id": "paragraph_1795100420709_693349000",
+      "dateCreated": "2026-12-16T14:59:30+0000",
+      "status": "FINISHED",
+      "$$hashKey": "object:169",
+      "dateFinished": "2026-12-16T15:33:29+0000",
+      "dateStarted": "2026-12-16T15:33:28+0000"
+    },
+    {
+      "text": "%spark\r\nimport org.apache.hadoop.fs.{FileSystem, Path}\r\nimport org.apache.hadoop.fs.permission.FsAction\r\nimport org.apache.hadoop.security.UserGroupInformation\r\n\r\nval bronze = new Path(\"/user/iabd-user7/observatorio-telemetria/bronze/postgresql\")\r\n// Tabla de la API -> carpeta de Bronze\r\nval carpetas = Map(\r\n  \"edificios\" -> \"edificios\",\r\n  \"dispositivos\" -> \"dispositivos\",\r\n  \"metricas\" -> \"metricas\",\r\n  \"mediciones\" -> \"mediciones_historicas\"\r\n)\r\nval fsBronze = FileSystem.get(spark.sparkContext.hadoopConfiguration)\r\n\r\nprintln(\"Usuario de Spark: \" + UserGroupInformation.getCurrentUser.getShortUserName)\r\n// Se detiene aqui si falta una carpeta o el usuario no tiene permiso.\r\ncarpetas.values.foreach(carpeta => fsBronze.access(new Path(bronze, carpeta), FsAction.ALL))\r\nprintln(\"Permiso de escritura en Bronze: OK\")",
+      "user": "iabd-user4",
+      "dateUpdated": "2026-12-16T15:33:29+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "scala",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797435170320_114006498",
+      "id": "paragraph_1797435170320_114006498",
+      "dateCreated": "2026-12-16T15:32:50+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:806",
+      "dateFinished": "2026-12-16T15:33:29+0000",
+      "dateStarted": "2026-12-16T15:33:29+0000",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "Usuario de Spark: iabd-user4\nPermiso de escritura en Bronze: OK\nimport org.apache.hadoop.fs.{FileSystem, Path}\nimport org.apache.hadoop.fs.permission.FsAction\nimport org.apache.hadoop.security.UserGroupInformation\n\u001b[1m\u001b[34mbronze\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.Path\u001b[0m = /user/iabd-user7/observatorio-telemetria/bronze/postgresql\n\u001b[1m\u001b[34mcarpetas\u001b[0m: \u001b[1m\u001b[32mscala.collection.immutable.Map[String,String]\u001b[0m = Map(edificios -> edificios, dispositivos -> dispositivos, metricas -> metricas, mediciones -> mediciones_historicas)\n\u001b[1m\u001b[34mfsBronze\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.FileSystem\u001b[0m = DFS[DFSClient[clientName=DFSClient_NONMAPREDUCE_-2062644636_33, ugi=iabd-user4 (auth:SIMPLE)]]\n"
+          }
+        ]
+      }
+    },
+    {
+      "text": "%python\r\nimport datetime\r\nimport json\r\nimport subprocess\r\nimport requests\r\n\r\nbase_url = \"http://127.0.0.1:3000\"\r\ntemporal = \"/tmp/grupo3_ingesta_api\"\r\nmomento = datetime.datetime.utcnow().strftime(\"%Y%m%dT%H%M%SZ\")\r\n\r\n\r\ndef hdfs(argumentos, entrada=None):\r\n    p = subprocess.Popen([\"hdfs\", \"dfs\"] + argumentos, stdin=subprocess.PIPE,\r\n                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)\r\n    error = p.communicate(entrada)[1]\r\n    if p.returncode != 0:\r\n        raise RuntimeError(error.decode(\"utf-8\", \"replace\"))\r\n\r\n\r\n# 1. Descargar (codigo de la profesora)\r\ndatos = {}\r\nfor tabla in [\"edificios\", \"dispositivos\", \"metricas\", \"mediciones\"]:\r\n    respuesta = requests.get(base_url + \"/\" + tabla, timeout=60)\r\n    respuesta.raise_for_status()\r\n    datos[tabla] = respuesta.json()\r\n\r\n# 2. Guardar un registro por linea en la carpeta temporal\r\nhdfs([\"-rm\", \"-r\", \"-f\", \"-skipTrash\", temporal])\r\nhdfs([\"-mkdir\", \"-p\", temporal])\r\nfor tabla, registros in datos.items():\r\n    contenido = \"\\n\".join(json.dumps(r) for r in registros) + \"\\n\"\r\n    archivo = temporal + \"/\" + tabla + \"_\" + momento + \".json\"\r\n    hdfs([\"-put\", \"-\", archivo], contenido.encode(\"utf-8\"))\r\n    print(tabla + \": \" + str(len(registros)) + \" registros\")\r\nhdfs([\"-chmod\", \"-R\", \"a+rX\", temporal])",
+      "user": "iabd-user4",
+      "dateUpdated": "2026-12-16T15:33:29+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/python",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797435175573_735989521",
+      "id": "paragraph_1797435175573_735989521",
+      "dateCreated": "2026-12-16T15:32:55+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:875",
+      "dateFinished": "2026-12-16T15:33:43+0000",
+      "dateStarted": "2026-12-16T15:33:29+0000",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "metricas: 3 registros\ndispositivos: 5 registros\nedificios: 3 registros\nmediciones: 12977 registros\n"
+          }
+        ]
+      }
+    },
+    {
+      "text": "%spark\r\nimport org.apache.commons.io.IOUtils\r\nimport org.apache.hadoop.fs.{FileSystem, FileUtil, Path}\r\n\r\ndef leer(fs: FileSystem, ruta: Path): Array[Byte] = {\r\n  val entrada = fs.open(ruta)\r\n  try IOUtils.toByteArray(entrada) finally entrada.close()\r\n}\r\n\r\ndef guardar(fs: FileSystem, origen: Path, carpeta: Path): Unit = {\r\n  val destino = new Path(carpeta, origen.getName)\r\n  if (fs.exists(destino)) {\r\n    println(s\"YA EXISTE $destino\")\r\n  } else {\r\n    // Copia a un archivo oculto, comprueba el contenido y lo renombra al terminar.\r\n    val oculto = new Path(carpeta, \".\" + origen.getName + \".tmp\")\r\n    FileUtil.copy(fs, origen, fs, oculto, false, true, fs.getConf)\r\n    require(java.util.Arrays.equals(leer(fs, origen), leer(fs, oculto)), s\"La copia no coincide: $oculto\")\r\n    require(fs.rename(oculto, destino), s\"No se ha podido crear $destino\")\r\n    println(s\"OK $destino\")\r\n  }\r\n}\r\n\r\nval temporal = new Path(\"/tmp/grupo3_ingesta_api\")\r\nval archivos = fsBronze.listStatus(temporal).map(_.getPath).filter(_.getName.endsWith(\".json\"))\r\ndef tablaDe(archivo: Path): String = archivo.getName.split(\"_\")(0)\r\nrequire(\r\n  archivos.length == 4 && archivos.map(tablaDe).toSet == carpetas.keySet,\r\n  \"Descarga incompleta en la carpeta temporal. Repite el parrafo de Python.\"\r\n)\r\narchivos.foreach(archivo => guardar(fsBronze, archivo, new Path(bronze, carpetas(tablaDe(archivo)))))",
+      "user": "iabd-user4",
+      "dateUpdated": "2026-12-16T15:33:43+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "scala",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797435187182_812400638",
+      "id": "paragraph_1797435187182_812400638",
+      "dateCreated": "2026-12-16T15:33:07+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:944",
+      "dateFinished": "2026-12-16T15:33:43+0000",
+      "dateStarted": "2026-12-16T15:33:43+0000",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "OK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/dispositivos/dispositivos_20261216T153329Z.json\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/edificios/edificios_20261216T153329Z.json\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/mediciones_historicas/mediciones_20261216T153329Z.json\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/metricas/metricas_20261216T153329Z.json\nimport org.apache.commons.io.IOUtils\nimport org.apache.hadoop.fs.{FileSystem, FileUtil, Path}\n\u001b[1m\u001b[34mleer\u001b[0m: \u001b[1m\u001b[32m(fs: org.apache.hadoop.fs.FileSystem, ruta: org.apache.hadoop.fs.Path)Array[Byte]\u001b[0m\n\u001b[1m\u001b[34mguardar\u001b[0m: \u001b[1m\u001b[32m(fs: org.apache.hadoop.fs.FileSystem, origen: org.apache.hadoop.fs.Path, carpeta: org.apache.hadoop.fs.Path)Unit\u001b[0m\n\u001b[1m\u001b[34mtemporal\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.Path\u001b[0m = /tmp/grupo3_ingesta_api\n\u001b[1m\u001b[34marchivos\u001b[0m: \u001b[1m\u001b[32mArray[org.apache.hadoop.fs.Path]\u001b[0m = Array(hdfs://hadoop-master1.tartangalh.eus:8020/tmp/grupo3_ingesta_api/dispositivos_20261216T153329Z.json, hdfs://hadoop-master1.tartangalh.eus:8020/tmp/grupo3_ingesta_api/edificios_20261216T153329Z.json, hdfs://hadoop-master1.tartangalh.eus:8020/tmp/grupo3_ingesta_api/mediciones_2...\n"
+          }
+        ]
+      }
+    },
+    {
+      "text": "%spark\r\nimport org.apache.spark.sql.functions.{input_file_name, regexp_extract}\r\n\r\nval rutas = carpetas.values.toSeq.map(carpeta => new Path(bronze, carpeta).toString)\r\nspark.read.text(rutas: _*)\r\n  .groupBy(regexp_extract(input_file_name(), \"([^/]+)$\", 1).as(\"archivo\"))\r\n  .count()\r\n  .orderBy(\"archivo\")\r\n  .show(50, false)",
+      "user": "iabd-user4",
+      "dateUpdated": "2026-12-16T15:33:43+0000",
+      "progress": 0,
+      "config": {
+        "editorSetting": {
+          "language": "scala",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorMode": "ace/mode/scala",
+        "fontSize": 9,
+        "results": {},
+        "enabled": true
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {
+        "jobUrl": {
+          "propertyName": "jobUrl",
+          "label": "SPARK JOB",
+          "tooltip": "View in Spark web UI",
+          "group": "spark",
+          "values": [
+            {
+              "jobUrl": "http://hadoop-worker3.tartangalh.eus:34435/jobs/job?id=1",
+              "$$hashKey": "object:1377"
+            }
+          ],
+          "interpreterSettingId": "spark"
+        }
+      },
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797435194745_336075305",
+      "id": "paragraph_1797435194745_336075305",
+      "dateCreated": "2026-12-16T15:33:14+0000",
+      "status": "FINISHED",
+      "focus": true,
+      "$$hashKey": "object:1013",
+      "dateFinished": "2026-12-16T15:33:46+0000",
+      "dateStarted": "2026-12-16T15:33:43+0000",
+      "results": {
+        "code": "SUCCESS",
+        "msg": [
+          {
+            "type": "TEXT",
+            "data": "+----------------------------------+-----+\n|archivo                           |count|\n+----------------------------------+-----+\n|dispositivos_20261216T151347Z.json|5    |\n|dispositivos_20261216T153329Z.json|5    |\n|edificios_20261216T151347Z.json   |3    |\n|edificios_20261216T153329Z.json   |3    |\n|mediciones_20261216T151347Z.json  |12977|\n|mediciones_20261216T153329Z.json  |12977|\n|metricas_20261216T151347Z.json    |3    |\n|metricas_20261216T153329Z.json    |3    |\n+----------------------------------+-----+\n\nimport org.apache.spark.sql.functions.{input_file_name, regexp_extract}\n\u001b[1m\u001b[34mrutas\u001b[0m: \u001b[1m\u001b[32mSeq[String]\u001b[0m = Stream(/user/iabd-user7/observatorio-telemetria/bronze/postgresql/edificios, /user/iabd-user7/observatorio-telemetria/bronze/postgresql/dispositivos, /user/iabd-user7/observatorio-telemetria/bronze/postgresql/metricas, /user/iabd-user7/observatorio-telemetria/bronze/postgresql/mediciones_historicas)\n"
+          }
+        ]
+      }
+    }
+  ],
+  "name": "02_ingesta_bronze_postgresql",
+  "id": "2NC3GNFKG",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.10.0",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZeppelinNotebookCronEnable": false,
+    "looknfeel": "default",
+    "personalizedMode": "false"
+  },
+  "info": {},
+  "path": "/02_ingesta_bronze_postgresql"
+}
