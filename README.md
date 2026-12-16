@@ -26,11 +26,8 @@ documentamos cualquier excepción que requiera una fuente concreta.
   `metric` a `id_metrica`, conservando los códigos como `M02` para relacionarlos con `metricas`.
 - **Bronze conserva el origen:** guardamos los registros tal como se reciben, sin normalizarlos
   ni corregirlos en esta capa. Las transformaciones se hacen en capas posteriores.
-- **Formato de las capas procesadas:** Silver se almacenará inicialmente como JSON Lines (un objeto
-  por línea); se investigará y probará Parquet como alternativa, por lo que la decisión podría
-  cambiar. El DDL (lenguaje de definición de datos: sentencias SQL que declaran bases, tablas y
-  columnas) del notebook configura un lector JSON línea a línea para Silver y mantiene Parquet
-  para Quarantine.
+- **Formato de las capas procesadas:** la decisión final es almacenar Silver en Parquet. El DDL
+  registra las tablas Silver en ese formato; Quarantine también se almacena en Parquet.
   Bronze conservará los datos sin normalizarlos: los consumos mantienen el formato CSV, las
   incidencias y las respuestas de la API REST se serializan como JSON. Los mensajes Kafka se
   persistirán como JSON Lines: un evento JSON por línea.
@@ -65,13 +62,13 @@ en orden. Usa `%spark.sql` (no requiere el intérprete `%hive`) y comprueba que 
 conectado al Hive Metastore compartido. Crea una base común con tablas externas (Hive registra su
 esquema y ubicación HDFS; los archivos se almacenan aparte) prefijadas
 `bronze_`, `silver_` y `quarantine_`, cada una con `LOCATION` en su carpeta HDFS. No crea
-tablas Gold todavía. El DDL registra cuatro tablas externas Bronze, siete Silver y cuatro de
-cuarentena. En Bronze, las tablas exponen el contenido como `raw_record`; las fuentes CSV y JSON
-mantienen sus formatos, y la respuesta de la API se serializará como JSON. La forma de persistir
-los mensajes Kafka será JSON Lines, un evento por línea. Silver también se almacenará inicialmente
-como JSON Lines; se investigará Parquet como alternativa. El DDL actual refleja esa elección para
-Silver y mantiene Parquet para Quarantine. Al
-eliminar el registro externo en Hive, los archivos permanecen en HDFS.
+tablas Gold todavía. El DDL registra siete tablas externas Bronze, siete Silver y siete de
+cuarentena. Los cuatro conjuntos de PostgreSQL (edificios, dispositivos, métricas y mediciones
+históricas) tienen una tabla Bronze y una carpeta HDFS independiente cada uno. En Bronze, las
+tablas exponen el contenido como `raw_record`; las fuentes CSV y JSON mantienen sus formatos, y
+cada respuesta de la API se serializará como JSON. La forma de persistir
+los mensajes Kafka será JSON Lines, un evento por línea. Silver y Quarantine se almacenan en
+Parquet. Al eliminar el registro externo en Hive, los archivos permanecen en HDFS.
 
 ## Arquitectura
 
@@ -83,6 +80,10 @@ La raíz HDFS del proyecto es `/user/iabd-user7/observatorio-telemetria/`. El no
 /user/iabd-user7/observatorio-telemetria/
 ├── bronze/
 │   ├── postgresql/
+│   │   ├── edificios/
+│   │   ├── dispositivos/
+│   │   ├── metricas/
+│   │   └── mediciones_historicas/
 │   ├── csv/
 │   ├── json/
 │   └── kafka/
@@ -97,6 +98,10 @@ La raíz HDFS del proyecto es `/user/iabd-user7/observatorio-telemetria/`. El no
 ├── gold/
 ├── quarantine/
 │   ├── postgresql/
+│   │   ├── edificios/
+│   │   ├── dispositivos/
+│   │   ├── metricas/
+│   │   └── mediciones_historicas/
 │   ├── csv/
 │   ├── json/
 │   └── kafka/
@@ -107,6 +112,10 @@ La raíz HDFS del proyecto es `/user/iabd-user7/observatorio-telemetria/`. El no
 └── hive/
     └── grupo3_observacion_telemetria.db/
 ```
+
+Las cuatro tablas PostgreSQL se registran en Hive como `bronze_postgresql_edificios`,
+`bronze_postgresql_dispositivos`, `bronze_postgresql_metricas` y
+`bronze_postgresql_mediciones_historicas`; Cuarentena sigue la misma separación por conjunto.
 
 Cada consulta de Structured Streaming utiliza su propia ruta bajo `checkpoints/`, con el prefijo
 `bronze_`, para guardar el progreso. Los checkpoints no contienen los datos de Bronze. El contrato
@@ -130,10 +139,10 @@ Gold es una fase futura que todavía no se ha diseñado.
 
 | Capa | Propósito | Estado |
 | --- | --- | --- |
-| **Bronze** | Conservar el contenido de cada origen sin normalizarlo. | Hay cuatro tablas externas registradas; aún no se ha implementado la carga. |
-| **Silver** | Validar, normalizar y relacionar las siete entidades; separar en cuarentena los registros no válidos. | Hay siete tablas externas y cuatro de cuarentena; el diseño de transformación está planteado, pero su ingesta y ejecución están pendientes. |
+| **Bronze** | Conservar el contenido de cada origen sin normalizarlo; PostgreSQL se separa en edificios, dispositivos, métricas y mediciones históricas. | Hay siete tablas externas registradas; aún no se ha implementado la carga de todas las fuentes. |
+| **Silver** | Validar, normalizar y relacionar las siete entidades; separar en cuarentena los registros no válidos. | Hay siete tablas externas y siete de cuarentena; el diseño de transformación está planteado, pero su ingesta y ejecución están pendientes. |
 | **Gold** | Explotación analítica mediante agregaciones e indicadores. | Fase futura; aún no diseñada ni implementada. |
-| **Cuarentena** | Conservar registros rechazados y el motivo del rechazo. | Hay cuatro tablas externas registradas; falta implementar su carga. |
+| **Cuarentena** | Conservar registros rechazados y el motivo del rechazo, en ubicaciones separadas por fuente y conjunto de PostgreSQL. | Hay siete tablas externas registradas; falta implementar su carga. |
 
 ## Modelo de datos
 
