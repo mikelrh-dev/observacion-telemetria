@@ -38,6 +38,9 @@
 # Credenciales locales: nunca versionar
 /credencial.txt
 
+# Instrucciones locales del agente
+/AGENTS.md
+
 # Archivo local de elementos apartados; no forma parte del repo
 /archive/
 
