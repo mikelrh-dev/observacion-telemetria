@@ -8,6 +8,34 @@ sirven de guía para sus respectivos notebooks, y la extracción PostgreSQL mant
 Los cuatro conjuntos de datos de la API —edificios, dispositivos, métricas y mediciones históricas—
 se guardan por separado bajo `bronze/postgresql/` y tienen tablas Hive independientes.
 
+## Ingesta PostgreSQL por API REST con Python
+
+Durante el desarrollo se probó primero un flujo mixto: Scala comprobaba el acceso a Bronze, Python
+consultaba la API y guardaba los JSON Lines en un staging de HDFS, y Scala los copiaba a sus carpetas
+definitivas. Ese recorrido funcionó, pero requería dos lenguajes y un paso intermedio.
+
+El bloqueo de la escritura directa desde Python no era la conexión a la API, sino los permisos HDFS:
+el intérprete se ejecuta como `zeppelin` y no podía escribir en Bronze. El notebook
+`00-Crear_estructura_HDFS.zpln` ya daba acceso al grupo `iabd`; se amplió para que el usuario
+`zeppelin` pudiera atravesar las carpetas padre y escribir en las cuatro ubicaciones PostgreSQL de
+Bronze. Con ese cambio, Python pudo subir los ficheros directamente.
+
+La ingesta batch se realiza íntegramente en Python. En el entorno de Zeppelin probado, accede a
+`http://127.0.0.1:3000` como `zeppelin`.
+
+La ingesta consulta `/edificios`, `/dispositivos`, `/metricas` y `/mediciones`. Comprueba que cada
+respuesta sea una lista de objetos JSON y la convierte a JSON Lines, un objeto por línea.
+`/mediciones` se guarda en `bronze/postgresql/mediciones_historicas`. Los ficheros se crean
+temporalmente en el disco local del intérprete Python, se suben directamente con `hdfs dfs -put`
+y se elimina la copia local al terminar; no se usa un staging temporal de HDFS.
+
+La ingesta se ejecutó correctamente para los cuatro conjuntos y las celdas de comprobación Hive
+refrescaron las tablas y confirmaron la lectura de sus registros. Este flujo es más corto y sencillo
+de seguir porque elimina el staging HDFS y la copia posterior.
+
+Los recuentos son acumulados porque cada ejecución añade otra captura; no reemplaza ni deduplica
+registros anteriores.
+
 ## Organización por origen
 
 No se plantea que un único notebook lea todas las fuentes. Cada responsable mantiene un notebook
@@ -15,7 +43,7 @@ independiente para su origen:
 
 | Responsable/origen | Notebook | Patrón |
 |---|---|---|
-| PostgreSQL mediante API REST | `02_ingesta_bronze_postgresql.zpln` | Extracción propia de la API; puede ser batch. Escribe por separado edificios, dispositivos, métricas y mediciones históricas. |
+| PostgreSQL mediante API REST | `02_ingesta_bronze_postgresql.zpln` | Ingesta batch en Python; escribe por separado edificios, dispositivos, métricas y mediciones históricas. |
 | CSV en HDFS | `02_ingesta_bronze_csv.zpln` | `readStream` de ficheros. |
 | JSON Lines en HDFS | `02_ingesta_bronze_json.zpln` | `readStream` de ficheros. |
 | Kafka | `02_ingesta_bronze_kafka.zpln` | `readStream` del topic; notebook creado y ejecutado. |
