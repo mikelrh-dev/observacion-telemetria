@@ -42,7 +42,7 @@
       "dateFinished": "2026-12-16T14:50:03+0000",
       "status": "FINISHED",
       "focus": true,
-      "$$hashKey": "object:35188"
+      "$$hashKey": "object:9217"
     },
     {
       "title": "Comprobar el intérprete",
@@ -85,13 +85,13 @@
       "dateStarted": "2026-12-16T14:50:03+0000",
       "dateFinished": "2026-12-16T14:50:54+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:35189"
+      "$$hashKey": "object:9218"
     },
     {
       "title": "Crear directorios y permisos del grupo",
-      "text": "import java.util.ArrayList\nimport org.apache.hadoop.fs.{FileSystem, Path}\nimport org.apache.hadoop.fs.permission.{AclEntry, AclEntryScope, AclEntryType, FsAction, FsPermission}\nimport scala.collection.JavaConverters._\n\nval group = \"iabd\"\nval base = new Path(\"/user/iabd-user7/observatorio-telemetria\")\nval home = new Path(\"/user/iabd-user7\")\nval fsSetup = FileSystem.get(spark.sparkContext.hadoopConfiguration)\nval schemeSetup = Option(fsSetup.getUri.getScheme).getOrElse(\"\")\nrequire(Set(\"hdfs\", \"viewfs\").contains(schemeSetup), s\"Se esperaba HDFS; filesystem configurado: ${fsSetup.getUri}\")\n\ndef groupAcl(scope: AclEntryScope, permission: FsAction): AclEntry =\n  new AclEntry.Builder()\n    .setScope(scope)\n    .setType(AclEntryType.GROUP)\n    .setName(group)\n    .setPermission(permission)\n    .build()\n\ndef aclEntries(entries: AclEntry*): java.util.List[AclEntry] = {\n  val result = new ArrayList[AclEntry]()\n  entries.foreach(entry => result.add(entry))\n  result\n}\n\n// Solo permite al grupo atravesar el home; no listar su contenido.\nfsSetup.modifyAclEntries(\n  home,\n  aclEntries(groupAcl(AclEntryScope.ACCESS, FsAction.EXECUTE))\n)\n\nval directories = Seq(\n  \"bronze\",\n  \"bronze/postgresql\",\n  \"bronze/postgresql/edificios\",\n  \"bronze/postgresql/dispositivos\",\n  \"bronze/postgresql/metricas\",\n  \"bronze/postgresql/mediciones_historicas\",\n  \"bronze/csv\",\n  \"bronze/json\",\n  \"bronze/kafka\",\n  \"quarantine\",\n  \"quarantine/postgresql\",\n  \"quarantine/postgresql/edificios\",\n  \"quarantine/postgresql/dispositivos\",\n  \"quarantine/postgresql/metricas\",\n  \"quarantine/postgresql/mediciones_historicas\",\n  \"quarantine/csv\",\n  \"quarantine/json\",\n  \"quarantine/kafka\",\n  \"silver\",\n  \"silver/edificios\",\n  \"silver/dispositivos\",\n  \"silver/metricas\",\n  \"silver/mediciones_historicas\",\n  \"silver/consumos_energia\",\n  \"silver/incidencias\",\n  \"silver/telemetria\",\n  \"gold\",\n  \"checkpoints\",\n  \"checkpoints/bronze_csv_consumos\",\n  \"checkpoints/bronze_json_incidencias\",\n  \"checkpoints/bronze_kafka_telemetria\",\n  \"hive\"\n)\n\ndef prepareSharedDirectory(path: Path): Unit = {\n  fsSetup.mkdirs(path)\n  fsSetup.setPermission(path, new FsPermission(\"770\"))\n  fsSetup.modifyAclEntries(\n    path,\n    aclEntries(\n      groupAcl(AclEntryScope.ACCESS, FsAction.ALL),\n      groupAcl(AclEntryScope.DEFAULT, FsAction.ALL)\n    )\n  )\n  println(s\"OK $path\")\n}\n\nprepareSharedDirectory(base)\ndirectories.foreach(relative => prepareSharedDirectory(new Path(base, relative)))\nprintln(s\"Estructura creada; grupo $group con rwx y ACL predeterminada.\")",
+      "text": "import java.util.ArrayList\nimport org.apache.hadoop.fs.{FileSystem, Path}\nimport org.apache.hadoop.fs.permission.{\n  AclEntry,\n  AclEntryScope,\n  AclEntryType,\n  FsAction,\n  FsPermission\n}\n\nval group = \"iabd\"\nval pythonUser = \"zeppelin\"\nval base = new Path(\"/user/iabd-user7/observatorio-telemetria\")\nval home = new Path(\"/user/iabd-user7\")\nval fsSetup = FileSystem.get(spark.sparkContext.hadoopConfiguration)\n\nval scheme = Option(fsSetup.getUri.getScheme).getOrElse(\"\")\nrequire(\n  Set(\"hdfs\", \"viewfs\").contains(scheme),\n  s\"Se esperaba HDFS; filesystem configurado: ${fsSetup.getUri}\"\n)\n\ndef groupAcl(scope: AclEntryScope, permission: FsAction): AclEntry =\n  new AclEntry.Builder()\n    .setScope(scope)\n    .setType(AclEntryType.GROUP)\n    .setName(group)\n    .setPermission(permission)\n    .build()\n\ndef pythonAcl(permission: FsAction): AclEntry =\n  new AclEntry.Builder()\n    .setScope(AclEntryScope.ACCESS)\n    .setType(AclEntryType.USER)\n    .setName(pythonUser)\n    .setPermission(permission)\n    .build()\n\ndef aclEntries(entries: AclEntry*): java.util.List[AclEntry] = {\n  val result = new ArrayList[AclEntry]()\n  entries.foreach(entry => result.add(entry))\n  result\n}\n\nval directories = Seq(\n  \"bronze\",\n  \"bronze/postgresql\",\n  \"bronze/postgresql/edificios\",\n  \"bronze/postgresql/dispositivos\",\n  \"bronze/postgresql/metricas\",\n  \"bronze/postgresql/mediciones_historicas\",\n  \"bronze/csv\",\n  \"bronze/json\",\n  \"bronze/kafka\",\n  \"quarantine\",\n  \"quarantine/postgresql\",\n  \"quarantine/postgresql/edificios\",\n  \"quarantine/postgresql/dispositivos\",\n  \"quarantine/postgresql/metricas\",\n  \"quarantine/postgresql/mediciones_historicas\",\n  \"quarantine/csv\",\n  \"quarantine/json\",\n  \"quarantine/kafka\",\n  \"silver\",\n  \"silver/edificios\",\n  \"silver/dispositivos\",\n  \"silver/metricas\",\n  \"silver/mediciones_historicas\",\n  \"silver/consumos_energia\",\n  \"silver/incidencias\",\n  \"silver/telemetria\",\n  \"gold\",\n  \"checkpoints\",\n  \"checkpoints/bronze_csv_consumos\",\n  \"checkpoints/bronze_json_incidencias\",\n  \"checkpoints/bronze_kafka_telemetria\",\n  \"hive\"\n)\n\ndef prepareSharedDirectory(path: Path): Unit = {\n  fsSetup.mkdirs(path)\n  fsSetup.setPermission(path, new FsPermission(\"770\"))\n  fsSetup.modifyAclEntries(\n    path,\n    aclEntries(\n      groupAcl(AclEntryScope.ACCESS, FsAction.ALL),\n      groupAcl(AclEntryScope.DEFAULT, FsAction.ALL)\n    )\n  )\n  println(s\"OK $path\")\n}\n\nprepareSharedDirectory(base)\ndirectories.foreach(relative => prepareSharedDirectory(new Path(base, relative)))\n\n// Zeppelin solo necesita atravesar las carpetas padre para llegar a Bronze.\nval traversalPaths = Seq(\n  home,\n  base,\n  new Path(base, \"bronze\"),\n  new Path(base, \"bronze/postgresql\")\n)\n\ntraversalPaths.foreach { path =>\n  fsSetup.modifyAclEntries(path, aclEntries(pythonAcl(FsAction.EXECUTE)))\n}\n\n// Puede crear ficheros solo en estas cuatro carpetas.\nval postgresqlBronzePaths = Seq(\n  \"bronze/postgresql/edificios\",\n  \"bronze/postgresql/dispositivos\",\n  \"bronze/postgresql/metricas\",\n  \"bronze/postgresql/mediciones_historicas\"\n)\n\npostgresqlBronzePaths.foreach { relative =>\n  val path = new Path(base, relative)\n  fsSetup.modifyAclEntries(\n    path,\n    aclEntries(pythonAcl(FsAction.WRITE_EXECUTE))\n  )\n  println(s\"Acceso de escritura para $pythonUser: $path\")\n}\n\nprintln(s\"Estructura preparada; grupo $group y acceso PostgreSQL para $pythonUser.\")",
       "user": "iabd-user7",
-      "dateUpdated": "2026-12-16T14:50:54+0000",
+      "dateUpdated": "2026-12-16T19:40:51+0000",
       "progress": 0,
       "config": {
         "editorSetting": {
@@ -115,7 +115,7 @@
         "msg": [
           {
             "type": "TEXT",
-            "data": "OK /user/iabd-user7/observatorio-telemetria\nOK /user/iabd-user7/observatorio-telemetria/bronze\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/edificios\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/dispositivos\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/metricas\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/mediciones_historicas\nOK /user/iabd-user7/observatorio-telemetria/bronze/csv\nOK /user/iabd-user7/observatorio-telemetria/bronze/json\nOK /user/iabd-user7/observatorio-telemetria/bronze/kafka\nOK /user/iabd-user7/observatorio-telemetria/quarantine\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql/edificios\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql/dispositivos\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql/metricas\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql/mediciones_historicas\nOK /user/iabd-user7/observatorio-telemetria/quarantine/csv\nOK /user/iabd-user7/observatorio-telemetria/quarantine/json\nOK /user/iabd-user7/observatorio-telemetria/quarantine/kafka\nOK /user/iabd-user7/observatorio-telemetria/silver\nOK /user/iabd-user7/observatorio-telemetria/silver/edificios\nOK /user/iabd-user7/observatorio-telemetria/silver/dispositivos\nOK /user/iabd-user7/observatorio-telemetria/silver/metricas\nOK /user/iabd-user7/observatorio-telemetria/silver/mediciones_historicas\nOK /user/iabd-user7/observatorio-telemetria/silver/consumos_energia\nOK /user/iabd-user7/observatorio-telemetria/silver/incidencias\nOK /user/iabd-user7/observatorio-telemetria/silver/telemetria\nOK /user/iabd-user7/observatorio-telemetria/gold\nOK /user/iabd-user7/observatorio-telemetria/checkpoints\nOK /user/iabd-user7/observatorio-telemetria/checkpoints/bronze_csv_consumos\nOK /user/iabd-user7/observatorio-telemetria/checkpoints/bronze_json_incidencias\nOK /user/iabd-user7/observatorio-telemetria/checkpoints/bronze_kafka_telemetria\nOK /user/iabd-user7/observatorio-telemetria/hive\nEstructura creada; grupo iabd con rwx y ACL predeterminada.\nimport java.util.ArrayList\nimport org.apache.hadoop.fs.{FileSystem, Path}\nimport org.apache.hadoop.fs.permission.{AclEntry, AclEntryScope, AclEntryType, FsAction, FsPermission}\nimport scala.collection.JavaConverters._\n\u001b[1m\u001b[34mgroup\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = iabd\n\u001b[1m\u001b[34mbase\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.Path\u001b[0m = /user/iabd-user7/observatorio-telemetria\n\u001b[1m\u001b[34mhome\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.Path\u001b[0m = /user/iabd-user7\n\u001b[1m\u001b[34mfsSetup\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.FileSystem\u001b[0m = DFS[DFSClient[clientName=DFSClient_NONMAPREDUCE_1195421887_32, ugi=iabd-user7 (auth:SIMPLE)]]\n\u001b[1m\u001b[34mschemeSetup\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = hdfs\n\u001b[1m\u001b[34mgroupAcl\u001b[0m: \u001b[1m\u001b[32m(scope: org.apache.hadoop.fs.permission.AclEntryScope, permission: org.apache.hadoop.fs.permission.FsActio...\n"
+            "data": "OK /user/iabd-user7/observatorio-telemetria\nOK /user/iabd-user7/observatorio-telemetria/bronze\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/edificios\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/dispositivos\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/metricas\nOK /user/iabd-user7/observatorio-telemetria/bronze/postgresql/mediciones_historicas\nOK /user/iabd-user7/observatorio-telemetria/bronze/csv\nOK /user/iabd-user7/observatorio-telemetria/bronze/json\nOK /user/iabd-user7/observatorio-telemetria/bronze/kafka\nOK /user/iabd-user7/observatorio-telemetria/quarantine\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql/edificios\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql/dispositivos\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql/metricas\nOK /user/iabd-user7/observatorio-telemetria/quarantine/postgresql/mediciones_historicas\nOK /user/iabd-user7/observatorio-telemetria/quarantine/csv\nOK /user/iabd-user7/observatorio-telemetria/quarantine/json\nOK /user/iabd-user7/observatorio-telemetria/quarantine/kafka\nOK /user/iabd-user7/observatorio-telemetria/silver\nOK /user/iabd-user7/observatorio-telemetria/silver/edificios\nOK /user/iabd-user7/observatorio-telemetria/silver/dispositivos\nOK /user/iabd-user7/observatorio-telemetria/silver/metricas\nOK /user/iabd-user7/observatorio-telemetria/silver/mediciones_historicas\nOK /user/iabd-user7/observatorio-telemetria/silver/consumos_energia\nOK /user/iabd-user7/observatorio-telemetria/silver/incidencias\nOK /user/iabd-user7/observatorio-telemetria/silver/telemetria\nOK /user/iabd-user7/observatorio-telemetria/gold\nOK /user/iabd-user7/observatorio-telemetria/checkpoints\nOK /user/iabd-user7/observatorio-telemetria/checkpoints/bronze_csv_consumos\nOK /user/iabd-user7/observatorio-telemetria/checkpoints/bronze_json_incidencias\nOK /user/iabd-user7/observatorio-telemetria/checkpoints/bronze_kafka_telemetria\nOK /user/iabd-user7/observatorio-telemetria/hive\nAcceso de escritura para zeppelin: /user/iabd-user7/observatorio-telemetria/bronze/postgresql/edificios\nAcceso de escritura para zeppelin: /user/iabd-user7/observatorio-telemetria/bronze/postgresql/dispositivos\nAcceso de escritura para zeppelin: /user/iabd-user7/observatorio-telemetria/bronze/postgresql/metricas\nAcceso de escritura para zeppelin: /user/iabd-user7/observatorio-telemetria/bronze/postgresql/mediciones_historicas\nEstructura preparada; grupo iabd y acceso PostgreSQL para zeppelin.\nimport java.util.ArrayList\nimport org.apache.hadoop.fs.{FileSystem, Path}\nimport org.apache.hadoop.fs.permission.{AclEntry, AclEntryScope, AclEntryType, FsAction, FsPermission}\n\u001b[1m\u001b[34mgroup\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = iabd\n\u001b[1m\u001b[34mpythonUser\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = zeppelin\n\u001b[1m\u001b[34mbase\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.Path\u001b[0m = /user/iabd-user7/observatorio-telemetria\n\u001b[1m\u001b[34mhome\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.Path\u001b[0m = /user/iabd-user7\n\u001b[1m\u001b[34mfsSetup\u001b[0m: \u001b[1m\u001b[32morg.apache.hadoop.fs.FileSystem\u001b[0m = DFS[DFSClient[clientName=DFSClient_NONMAPREDUCE_-752024312_32, ugi=iabd-user7 (auth:SIMPLE)]]\n\u001b[1m\u001b[34mscheme\u001b[0m: \u001b[1m\u001b[32mString\u001b[0m = hdfs\n\u001b[1m\u001b[34mgroupAcl\u001b[0m: \u001b[1m\u001b[32m(scope: org.apache.hadoop.fs.permission.AclEntryScope, permission: org.apache.hadoop.fs.permissi...\n"
           }
         ]
       },
@@ -125,10 +125,39 @@
       "jobName": "paragraph_1797432489426_584852287",
       "id": "20261202-100002_000000003",
       "dateCreated": "2026-12-16T14:48:09+0000",
-      "dateStarted": "2026-12-16T14:50:54+0000",
-      "dateFinished": "2026-12-16T14:50:54+0000",
+      "dateStarted": "2026-12-16T19:40:51+0000",
+      "dateFinished": "2026-12-16T19:40:51+0000",
       "status": "FINISHED",
-      "$$hashKey": "object:35190"
+      "$$hashKey": "object:9219"
+    },
+    {
+      "user": "iabd-user7",
+      "progress": 0,
+      "config": {
+        "colWidth": 12,
+        "fontSize": 9,
+        "enabled": true,
+        "results": {},
+        "editorSetting": {
+          "language": "scala",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "editorMode": "ace/mode/scala"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "runtimeInfos": {},
+      "progressUpdateIntervalMs": 500,
+      "jobName": "paragraph_1797450051537_167071228",
+      "id": "paragraph_1797450051537_167071228",
+      "dateCreated": "2026-12-16T19:40:51+0000",
+      "status": "READY",
+      "$$hashKey": "object:9220"
     }
   ],
   "name": "00-Crear_estructura_HDFS",
