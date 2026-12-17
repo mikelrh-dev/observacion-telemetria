@@ -2,9 +2,8 @@
 
 Este documento define una estructura común para las ingestas Bronze independientes por origen.
 El notebook `00-Crear_estructura_HDFS.zpln` prepara previamente en HDFS los directorios de Bronze
-y sus checkpoints; los notebooks de ingesta se crean después usando esas rutas. La ingesta Kafka
-ya cuenta con el notebook `02_ingesta_bronze_kafka.zpln`; los patrones de CSV y JSON descritos aquí
-sirven de guía para sus respectivos notebooks, y la extracción PostgreSQL mantiene su proceso propio.
+y sus checkpoints. CSV, JSON y Kafka tienen un notebook Structured Streaming independiente que
+sigue este contrato; PostgreSQL mantiene su proceso batch propio.
 Los cuatro conjuntos de datos de la API —edificios, dispositivos, métricas y mediciones históricas—
 se guardan por separado bajo `bronze/postgresql/` y tienen tablas Hive independientes.
 
@@ -72,144 +71,167 @@ El patrón común para los tres notebooks Structured Streaming es:
 3. La escritura usa la misma convención: `writeStream`, `text`, modo `append`.
 4. Cada consulta tiene nombre, destino Bronze y checkpoint propio.
 
-Por tanto, el código no será idéntico de principio a fin: cambia el lector y su configuración. Lo
-que se puede compartir es la forma de salida y, si conviene, una función auxiliar común para
-escribir la columna `value` como líneas de texto. En Zeppelin, esa función tendría que estar
-disponible en cada notebook o importarse desde código compartido; no se debe asumir que una variable
-definida en otro `.zpln` existe en esta sesión.
+Por tanto, el código no será idéntico de principio a fin: cambia el lector y su configuración. Para
+que cada notebook se entienda por separado, este contrato recomienda repetir directamente el bloque
+breve de escritura común, en lugar de depender de una función definida en otro `.zpln`.
 
 Las muestras de `docs/fuentes_ejemplo/` encajan con este enfoque: el CSV tiene cabecera y registros
 en líneas físicas; las incidencias y el evento Kafka son objetos JSON compactos, uno por línea. La
 muestra `API REST.txt` representa respuestas como diccionarios de Python, no como JSON literal; no
 debe usarse como si fueran los bytes reales de la respuesta REST.
 
-## Fragmento de referencia para CSV, JSON y Kafka
+## Patrón común para CSV, JSON y Kafka
 
-Este fragmento ilustra la salida común que pueden usar los notebooks `02_ingesta_bronze_*.zpln`.
-Cada notebook trabaja con **su propio** DataFrame de streaming y sus rutas; no inicia las tres
-consultas a la vez. El notebook Kafka ya implementa este patrón directamente, sin depender de una
-función compartida entre notebooks.
+Los tres notebooks deben ser fáciles de reconocer entre sí, pero no tienen que tener un lector
+idéntico. La diferencia se limita al bloque de entrada: CSV y JSON vigilan carpetas HDFS; Kafka se
+conecta a un broker y se suscribe a un topic. Después de crear el DataFrame de streaming, los tres
+convierten su campo de registro a `String` y usan el mismo patrón directo de escritura. Cada notebook
+contiene el bloque completo; no depende de una función o variable definida en otro `.zpln`.
+
+### 1. Bloque de entrada: cambia según el origen
+
+En cada notebook se configura **solo uno** de estos lectores.
+
+**CSV en HDFS**
 
 ```scala
-import org.apache.spark.sql.DataFrame
-import org.apache.spark.sql.functions.col
-import org.apache.spark.sql.streaming.StreamingQuery
-
 val lakeRoot = "/user/iabd-user7/observatorio-telemetria"
-
-def startBronzeTextQuery(
-    queryName: String,
-    source: DataFrame,
-    outputPath: String,
-    checkpointPath: String
-): StreamingQuery = {
-  source
-    .select(col("value").cast("string").as("value"))
-    .writeStream
-    .queryName(queryName)
-    .format("text")
-    .outputMode("append")
-    .option("path", outputPath)
-    .option("checkpointLocation", checkpointPath)
-    .start()
-}
-```
-
-La función espera un DataFrame de streaming con una columna `value`. Cada notebook crea su lector y
-llama a la función una sola vez. Los fragmentos siguientes son ejemplos separados; no se deben
-pegar juntos en un mismo notebook de producción.
-
-### Notebook CSV
-
-```scala
 val csvInputPath = "/ethazi/fuentes/grupo3/csv"
 
-val csvLines = spark.readStream
+val csvSource = spark.readStream
   .format("text")
   .load(csvInputPath)
-
-val bronzeCsvQuery = startBronzeTextQuery(
-  "bronze_csv_consumos",
-  csvLines,
-  s"$lakeRoot/bronze/csv",
-  s"$lakeRoot/checkpoints/bronze_csv_consumos"
-)
 ```
 
-### Notebook JSON
+El lector `text` entrega una fila por línea física del archivo en la columna `value`. Por eso la
+cabecera CSV también entra como texto y se conserva en Bronze; su interpretación corresponde a una
+capa posterior.
+
+**JSON Lines en HDFS**
 
 ```scala
+val lakeRoot = "/user/iabd-user7/observatorio-telemetria"
 val jsonInputPath = "/ethazi/fuentes/grupo3/json"
 
-val jsonLines = spark.readStream
+val jsonSource = spark.readStream
   .format("text")
   .load(jsonInputPath)
-
-val bronzeJsonQuery = startBronzeTextQuery(
-  "bronze_json_incidencias",
-  jsonLines,
-  s"$lakeRoot/bronze/json",
-  s"$lakeRoot/checkpoints/bronze_json_incidencias"
-)
 ```
 
-### Notebook Kafka
+Se lee como texto, no como JSON estructurado: cada objeto JSON Lines queda conservado como una línea
+en `value`, sin parsear ni renombrar sus campos.
+
+**Kafka**
 
 ```scala
-val kafkaLines = spark.readStream
+val lakeRoot = "/user/iabd-user7/observatorio-telemetria"
+val kafkaSource = spark.readStream
   .format("kafka")
   .option("kafka.bootstrap.servers", "hadoop-master1.tartangalh.eus:9092")
   .option("subscribe", "ethazi_telemetria")
+  .option("startingOffsets", "earliest")
   .load()
-  .selectExpr("CAST(value AS STRING) AS value")
-
-val bronzeKafkaQuery = startBronzeTextQuery(
-  "bronze_kafka_telemetria",
-  kafkaLines,
-  s"$lakeRoot/bronze/kafka",
-  s"$lakeRoot/checkpoints/bronze_kafka_telemetria"
-)
 ```
 
-El notebook API REST de PostgreSQL no usa esta función salvo que su mecanismo concreto produzca un
-DataFrame de streaming compatible. No se fuerza ese diseño: conserva su extracción propia y escribe
-cada conjunto de datos como JSON Lines en su carpeta Bronze correspondiente:
-`bronze/postgresql/edificios`, `bronze/postgresql/dispositivos`,
-`bronze/postgresql/metricas` y `bronze/postgresql/mediciones_historicas`.
+Kafka no lee ficheros: recibe columnas de mensaje, entre ellas `value` como bytes. El bloque común
+de preservación que aparece a continuación convierte solo ese campo a texto. No conserva los
+metadatos Kafka (`key`, `headers`, `topic`, `partition` ni `offset`).
 
-## Comprobar la lectura de Bronze desde Hive
+### 2. Bloque común: conservar el registro y escribir en Bronze
 
-Después de que la ingesta haya escrito datos, cada notebook puede comprobar con `%spark.sql` que
-la tabla externa Hive correspondiente permite leerlos. Primero se refresca la tabla; después se
-muestran algunos registros y se cuenta el total disponible. En el ejemplo Kafka:
+Después del lector, cada notebook prepara la columna `value` como texto. Para Kafka el `cast` pasa
+bytes a String; para los lectores `text` de CSV/JSON la columna ya es String, y el mismo bloque deja
+explícita la forma común de salida:
+
+```scala
+import org.apache.spark.sql.functions.col
+
+val recordsAsText = source
+  .select(col("value").cast("string").as("value"))
+```
+
+En el notebook concreto, se sustituye `source` por `csvSource`, `jsonSource` o `kafkaSource`. A
+continuación, se escribe ese DataFrame en el destino y checkpoint propios. Este bloque se copia en
+cada notebook cambiando únicamente el nombre de consulta y las dos rutas:
+
+```scala
+val bronzeQuery = recordsAsText
+  .writeStream
+  .queryName("nombre_unico_de_consulta")
+  .format("text")
+  .outputMode("append")
+  .option("path", "ruta_hdfs_bronze")
+  .option("checkpointLocation", "ruta_hdfs_checkpoint")
+  .start()
+```
+
+Por ejemplo, CSV usaría `bronze_csv_consumos`, `"$lakeRoot/bronze/csv"` y
+`"$lakeRoot/checkpoints/bronze_csv_consumos"`; JSON y Kafka sustituyen esos valores por los nombres
+y rutas de su tabla. Se prefiere este bloque directo a una función auxiliar: aunque repite unas
+líneas, cada notebook se puede leer y ejecutar por separado en Zeppelin, siguiendo el modelo del
+notebook Kafka.
+
+### 3. Estado y parada controlada
+
+Cada notebook conserva el handle que devuelve `.start()` y comprueba su propia consulta:
+
+```scala
+println(s"Consulta: ${bronzeQuery.name}")
+println(s"Activa: ${bronzeQuery.isActive}")
+```
+
+Para detenerla, se ejecuta una celda explícita en ese mismo notebook:
+
+```scala
+bronzeQuery.stop()
+```
+
+No se deben detener indiscriminadamente todas las consultas activas de la sesión Spark. Cada notebook
+inicia y detiene solo la suya. `processAllAvailable()` no sustituye a `stop()`: espera a que se
+procese lo disponible, pero no finaliza por sí mismo la consulta; si siguen llegando datos, puede
+seguir esperando.
+
+### 4. Comprobación de lectura en Hive
+
+Una vez escritos los datos, cada notebook refresca su tabla y comprueba algunas filas y el recuento.
+Por ejemplo, en el notebook CSV se ejecutan estos párrafos por separado:
 
 ```sql
 %spark.sql
-REFRESH TABLE grupo3_observacion_telemetria.bronze_kafka
+REFRESH TABLE grupo3_observacion_telemetria.bronze_csv
 ```
 
 ```sql
 %spark.sql
 SELECT raw_record
-FROM grupo3_observacion_telemetria.bronze_kafka
+FROM grupo3_observacion_telemetria.bronze_csv
 LIMIT 10
 ```
 
 ```sql
 %spark.sql
 SELECT COUNT(*)
-FROM grupo3_observacion_telemetria.bronze_kafka
+FROM grupo3_observacion_telemetria.bronze_csv
 ```
 
-En cada notebook se sustituye `bronze_kafka` por la tabla de su origen: `bronze_csv` o
-`bronze_json`. Para PostgreSQL se comprueba cada tabla por separado:
+Para JSON se usa `bronze_json` y para Kafka, `bronze_kafka`. Estas consultas comprueban que Hive
+puede leer el destino como `raw_record STRING`; no transforman el contenido ni son parte del flujo
+de escritura.
+
+El notebook API REST de PostgreSQL no sigue este patrón porque su mecanismo no produce un DataFrame
+de streaming. No se fuerza ese diseño: conserva su extracción propia y escribe
+cada conjunto de datos como JSON Lines en su carpeta Bronze correspondiente:
+`bronze/postgresql/edificios`, `bronze/postgresql/dispositivos`,
+`bronze/postgresql/metricas` y `bronze/postgresql/mediciones_historicas`.
+
+Para PostgreSQL se comprueba cada tabla por separado:
 `bronze_postgresql_edificios`, `bronze_postgresql_dispositivos`,
 `bronze_postgresql_metricas` y `bronze_postgresql_mediciones_historicas`. La consulta de muestra
 permite inspeccionar el contenido y el recuento confirma cuántas filas puede leer Hive en ese momento.
 
-## Contrato común propuesto
+## Reglas del contrato común
 
-- **Independencia:** un notebook por fuente y responsable; cada notebook inicia y detiene solo su
+- **Independencia:** un notebook por fuente; cada notebook inicia, comprueba y detiene solo su
   consulta. No hay un notebook que arranque los tres `readStream`.
 - **Misma salida para CSV/JSON/Kafka:** una columna String `value`, un registro/línea por evento,
   formato de salida `text` y modo `append`.
@@ -225,7 +247,11 @@ permite inspeccionar el contenido y el recuento confirma cuántas filas puede le
   Los ficheros se deben publicar completos, con nombres únicos, y no reescribir una vez visibles
   para el lector. La cabecera CSV también se conservará como línea para interpretarla después.
 - **Kafka:** el ejemplo conserva el `value` JSON del mensaje. No conserva key, headers, topic,
-  partition ni offset; el equipo debe decidir si requiere esa trazabilidad.
+  partition ni offset; el alcance actual prioriza conservar el JSON del evento.
+- **Kafka — offsets:** `startingOffsets = "earliest"` define el punto inicial al crear una consulta
+  nueva y solo alcanza los mensajes que Kafka todavía conserva. Al reiniciar con el mismo checkpoint,
+  Spark continúa desde el progreso guardado allí; no vuelve a `earliest`. No borrar el checkpoint
+  para un reinicio normal.
 - **PostgreSQL REST:** extrae por separado edificios, dispositivos, métricas y mediciones históricas.
   Su proceso y frecuencia se definen en su notebook; no se debe etiquetar automáticamente como streaming.
 
