@@ -216,7 +216,7 @@
       }
     }
   ],
-  "name": "CSV_Bronze_Silver",
+  "name": "02_ingesta_bronze_csv",
   "id": "2NC6NB4EA",
   "defaultInterpreterGroup": "spark",
   "version": "0.10.0",
@@ -229,5 +229,5 @@
     "personalizedMode": "false"
   },
   "info": {},
-  "path": "/CSV_Bronze_Silver"
+  "path": "/02_ingesta_bronze_csv"
 }
