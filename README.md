@@ -53,7 +53,8 @@ Importar `notebooks/zeppelin/00-Crear_estructura_HDFS.zpln` en Zeppelin y ejecut
 en orden con el intérprete Spark/Scala y la configuración Hadoop del clúster. La nota crea las
 carpetas bajo `/user/iabd-user7/observatorio-telemetria`. Asigna acceso `rwx` al grupo HDFS
 `iabd` y ACL predeterminadas para heredar permisos; en `/user/iabd-user7` solo concede recorrido,
-no listado.
+no listado. Además, concede al usuario `zeppelin` recorrido y escritura en las cuatro carpetas
+PostgreSQL de Bronze para permitir la carga directa desde el intérprete Python.
 
 ### Crear la base Hive y registrar las tablas por capa
 
@@ -66,7 +67,7 @@ tablas Gold todavía. El DDL registra siete tablas externas Bronze, siete Silver
 cuarentena. Los cuatro conjuntos de PostgreSQL (edificios, dispositivos, métricas y mediciones
 históricas) tienen una tabla Bronze y una carpeta HDFS independiente cada uno. En Bronze, las
 tablas exponen el contenido como `raw_record`; las fuentes CSV y JSON mantienen sus formatos, y
-cada respuesta de la API se serializará como JSON. La forma de persistir
+las respuestas de la API se guardan como JSON Lines (un objeto por línea). La forma de persistir
 los mensajes Kafka será JSON Lines, un evento por línea. Silver y Quarantine se almacenan en
 Parquet. Al eliminar el registro externo en Hive, los archivos permanecen en HDFS.
 
@@ -124,12 +125,15 @@ común está en
 
 ## Diseño del Data Lake
 
-La ingesta prevista distingue la naturaleza de las fuentes: PostgreSQL mediante API REST se extraerá
-por lotes; los archivos CSV y JSON se procesarán conforme aparezcan en HDFS; Kafka se consumirá
-como flujo de mensajes. En Bronze, Kafka se persistirá como JSON Lines: cada mensaje JSON completo
-se escribirá como una línea, sin envolver los eventos en un array. La estrategia concreta de
-extracción histórica e incremental, las frecuencias y la orquestación quedan pendientes de decisión
-e implementación.
+La ingesta distingue la naturaleza de las fuentes: PostgreSQL mediante API REST se extrae por lotes
+desde Python y se carga directamente en sus carpetas Bronze; los archivos CSV y JSON se procesan
+conforme aparezcan en HDFS; Kafka se consume como flujo de mensajes. En la prueba de PostgreSQL,
+Python valida las respuestas y las serializa como JSON Lines antes de subirlas a HDFS. Este enfoque
+se eligió frente al flujo mixto Scala–Python–Scala porque, tras conceder a `zeppelin` permisos de
+escritura en Bronze desde el notebook `00`, elimina el staging intermedio y resulta más sencillo de
+seguir. En Bronze, Kafka se persistirá como JSON Lines: cada mensaje JSON completo se escribirá como
+una línea, sin envolver los eventos en un array. La estrategia concreta de extracción histórica e
+incremental, las frecuencias y la orquestación quedan pendientes de decisión e implementación.
 Airflow deberá automatizar y supervisar los procesos cuando se integre en la solución.
 
 El diseño separa la conservación de los datos recibidos, su validación y normalización, y su
@@ -139,7 +143,7 @@ Gold es una fase futura que todavía no se ha diseñado.
 
 | Capa | Propósito | Estado |
 | --- | --- | --- |
-| **Bronze** | Conservar el contenido de cada origen sin normalizarlo; PostgreSQL se separa en edificios, dispositivos, métricas y mediciones históricas. | Hay siete tablas externas registradas; aún no se ha implementado la carga de todas las fuentes. |
+| **Bronze** | Conservar el contenido de cada origen sin normalizarlo; PostgreSQL se separa en edificios, dispositivos, métricas y mediciones históricas. | Ingesta de las fuentes conseguida. Los archivos están en HDFS y su lectura se ha comprobado en Hive mediante consultas `%spark.sql`. |
 | **Silver** | Validar, normalizar y relacionar las siete entidades; separar en cuarentena los registros no válidos. | Hay siete tablas externas y siete de cuarentena; el diseño de transformación está planteado, pero su ingesta y ejecución están pendientes. |
 | **Gold** | Explotación analítica mediante agregaciones e indicadores. | Fase futura; aún no diseñada ni implementada. |
 | **Cuarentena** | Conservar registros rechazados y el motivo del rechazo, en ubicaciones separadas por fuente y conjunto de PostgreSQL. | Hay siete tablas externas registradas; falta implementar su carga. |
